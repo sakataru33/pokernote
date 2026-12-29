@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ポーカー特徴メモ</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-dim: rgba(16, 185, 129, 0.18);
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.18);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .title span { color: var(--accent); }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button, select, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+    .btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #052e16; }
+    .btn-blue { background: var(--blue-dim); border-color: var(--blue); color: #93c5fd; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .btn-active { background: var(--accent-dim); border-color: var(--accent); color: #6ee7b7; }
+    select.btn { padding: 6px 8px; }
+
+    .segmented {
+      display: inline-flex;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .segmented button.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    main {
+      flex: 1;
+      padding: 12px;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Table View */
+    .table-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 3 / 4;
+      margin: 6px auto 16px;
+    }
+    .felt {
+      position: absolute;
+      inset: 14% 12%;
+      border-radius: 999px;
+      background: radial-gradient(circle at 50% 40%, #0f5132 0%, #0a3622 70%, #062819 100%);
+      border: 8px solid #1e293b;
+      box-shadow: inset 0 0 28px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+    }
+    .felt-title { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.75); letter-spacing: 0.08em; }
+    .felt-sub { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+
+    .seat-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 98px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 5px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      transition: transform 0.1s ease;
+    }
+    .seat-node:active { transform: translate(-50%, -50%) scale(0.95); }
+    .seat-node.hero { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,158,11,0.28); }
+    .dealer-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 92px;
+      background: #1e293b;
+      border: 2px solid #94a3b8;
+      border-radius: 999px;
+      padding: 6px 8px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .dealer-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #f8fafc;
+    }
+    .seat-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .seat-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .seat-meta {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: var(--gold);
+      color: #111827;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .color-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* List View & Saved Roster View */
+    .list-view { display: flex; flex-direction: column; gap: 8px; }
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left-width: 5px;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .list-card.hero { border-color: var(--gold); }
+    .list-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .list-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .list-style {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .shop-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--blue-dim);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+      white-space: nowrap;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .mini-tag {
+      font-size: 10px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .list-memo {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      white-space: pre-wrap;
+      line-height: 1.4;
+    }
+
+    /* Search & Filter bar for Roster */
+    .filter-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .roster-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    /* Bottom toolbar */
+    footer {
+      position: sticky;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Bottom Sheet Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90dvh;
+      background: #0f172a;
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sheet-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sheet-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .sheet-body {
+      padding: 12px 14px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .input, .textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 72px; resize: vertical; line-height: 1.45; }
+    .row-2 { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+    .color-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+    .color-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .color-btn .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .color-btn.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); color: #fff; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+    .chip.shop-chip.active {
+      background: var(--blue-dim);
+      border-color: var(--blue);
+      color: #93c5fd;
+    }
+    .sheet-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #052e16;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      z-index: 120;
+      display: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .toast.show { display: block; }
+    .badge-count {
+      font-size: 10px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      padding: 1px 5px;
+      border-radius: 999px;
+      margin-left: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="title"><span>♠</span> ポーカーメモ</div>
+      <div class="controls">
+        <div class="segmented" role="tablist">
+          <button id="viewTableBtn" class="active" onclick="setView('table')">円卓</button>
+          <button id="viewListBtn" onclick="setView('list')">リスト</button>
+          <button id="viewRosterBtn" onclick="setView('roster')">名簿<span id="rosterCountBadge" class="badge-count">0</span></button>
+        </div>
+        <select id="seatCountSelect" class="btn" onchange="changeSeatCount(this.value)">
+          <option value="6">6-max</option>
+          <option value="8">8-max</option>
+          <option value="9" selected>9-max</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="tableView" class="table-wrap"></div>
+    <div id="listView" class="list-view" style="display:none;"></div>
+    <div id="rosterView" style="display:none;">
+      <div class="filter-box">
+        <input id="rosterSearch" class="input" placeholder="名前・特徴・タグ・メモで検索..." oninput="renderRoster()">
+        <div class="filter-row">
+          <select id="filterShop" class="btn" onchange="renderRoster()">
+            <option value="">すべての店</option>
+          </select>
+          <select id="filterStyle" class="btn" onchange="renderRoster()">
+            <option value="">すべてのスタイル</option>
+          </select>
+        </div>
+      </div>
+      <div id="rosterList" class="list-view"></div>
+    </div>
+  </main>
+
+  <footer>
+    <button class="btn" onclick="copyAllMemos()">全メモコピー</button>
+    <button class="btn" onclick="exportJSON()">JSON出力</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">JSON読込</button>
+    <input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+    <button class="btn btn-danger" onclick="clearAll()">全員クリア</button>
+  </footer>
+
+  <!-- Seat Editor Bottom Sheet -->
+  <div id="editorOverlay" class="overlay" onclick="if(event.target===this) closeEditor()">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">
+          <span id="editorSeatLabel">Seat 1</span>
+          <button id="heroToggleBtn" class="btn" onclick="toggleHero()">☆ HEROにする</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-blue" onclick="openPickerForSeat(editingSeat)">名簿から呼出</button>
+          <button class="btn" onclick="closeEditor()">閉じる</button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div class="row-2">
+          <div>
+            <label class="field-label">呼び名 / 服装・特徴</label>
+            <input id="playerName" class="input" placeholder="例: 黒パーカー、眼鏡、〇〇さん" oninput="saveField()">
+          </div>
+          <div>
+            <label class="field-label">VPIP簡易メモ</label>
+            <input id="playerVpip" class="input" placeholder="例: 40% / 高" oninput="saveField()">
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label">ポーカーの店（検索用タグ）</label>
+          <input id="playerShop" class="input" placeholder="店名を入力または下のボタンから選択" oninput="saveField()" style="margin-bottom:6px;">
+          <div id="shopChips" class="chip-group"></div>
+        </div>
+
+        <div>
+          <label class="field-label">相手レベル（カラーラベル）</label>
+          <div id="colorGrid" class="color-grid"></div>
+        </div>
+
+        <div>
+          <label class="field-label">プレイスタイル</label>
+          <div id="styleChips" class="chip-group"></div>
+        </div>
+
+        <div>
+          <label class="field-label">プリフロップ</label>
+          <div id="preflopChips" class="chip-group"></div>
+        </div>
+
+        <div>
+          <label class="field-label">ポストフロップ</label>
+          <div id="postflopChips" class="chip-group"></div>
+        </div>
+
+        <div>
+          <label class="field-label">テル・その他</label>
+          <div id="tellChips" class="chip-group"></div>
+        </div>
+
+        <div>
+          <label class="field-label">自由記述メモ</label>
+          <textarea id="playerMemo" class="textarea" placeholder="例: AToでEPオープン、CB打たずチェックコール多い" oninput="saveField()"></textarea>
+        </div>
+
+        <div class="sheet-actions">
+          <button class="btn btn-primary" onclick="saveCurrentToRoster()">名簿に保存 / 更新</button>
+          <select id="moveTarget" class="btn"></select>
+          <button class="btn" onclick="swapSeat()">入替</button>
+          <button class="btn btn-danger" style="margin-left:auto;" onclick="deleteCurrentSeat()">削除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roster Picker Modal -->
+  <div id="pickerOverlay" class="overlay" onclick="if(event.target===this) closePicker()">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-title" id="pickerTitle">名簿から呼び出す</div>
+        <button class="btn" onclick="closePicker()">閉じる</button>
+      </div>
+      <div class="sheet-body">
+        <div class="filter-row">
+          <input id="pickerSearch" class="input" placeholder="名前・タグで検索..." oninput="renderPicker()">
+          <select id="pickerShop" class="btn" onchange="renderPicker()">
+            <option value="">すべての店</option>
+          </select>
+        </div>
+        <div id="pickerList" class="list-view"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'poker_tournament_memo_v1';
+    const DEFAULT_SHOPS = [
+      'GGPL大阪',
+      'Nuts 布施店',
+      'BUTT 大和八木駅前店',
+      'KINGS',
+      'KKUNIVERSE',
+      'ホワイト'
+    ];
+    const COLORS = [
+      { id: 'none', hex: '#334155', label: '未設定' },
+      { id: 'green', hex: '#10b981', label: 'フィッシュ' },
+      { id: 'blue', hex: '#3b82f6', label: '初心者' },
+      { id: 'yellow', hex: '#eab308', label: '普通' },
+      { id: 'orange', hex: '#f97316', label: '中級者' },
+      { id: 'red', hex: '#ef4444', label: '上手い / レグ' },
+      { id: 'purple', hex: '#a855f7', label: '要注意 / 上級' }
+    ];
+    const STYLES = ['ルースアグレ', 'ルースパッシブ', 'タイトアグレ', 'タイトパッシブ', 'コーリングステーション'];
+    const TAGS = {
+      preflop: ['リンプ多め', 'リンプ→コール', 'オープン広め', 'オープンタイト', '3bet少ない', '3bet多め', 'BBよく守る', 'BB降りやすい', 'ショートでよく押す', 'サイズで強さ出る'],
+      postflop: ['CB打ちすぎ', 'CB打たない', 'ターンで諦める', 'ドンクベット多い', 'チェックレイズ有', 'コール寄り', '降ろしに弱め', 'リバー大きいと強い', 'ブラフ多い', 'バリュー厚め'],
+      tell: ['長考=強い', '長考=弱い', '即コール=ドロー', '即ベット=強', 'スタック触る', 'おしゃべり', 'ティルト気味', '疲れ見える']
+    };
+
+    function emptySeat() {
+      return { name: '', vpip: '', shop: '', color: 'none', style: '', tags: [], memo: '', rosterId: null };
+    }
+
+    let state = loadState();
+    let currentView = 'table';
+    let editingSeat = null;
+    let pickerTargetSeat = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.seats) {
+            if (!Array.isArray(parsed.roster)) parsed.roster = [];
+            for (let i = 1; i <= 9; i++) {
+              parsed.seats[i] = Object.assign(emptySeat(), parsed.seats[i] || {});
+            }
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const seats = {};
+      for (let i = 1; i <= 9; i++) seats[i] = emptySeat();
+      return { seatCount: 9, heroSeat: 1, seats, roster: [] };
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateRosterBadge();
+    }
+
+    function updateRosterBadge() {
+      const el = document.getElementById('rosterCountBadge');
+      if (el) el.textContent = String((state.roster || []).length);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function colorHex(id) {
+      return (COLORS.find(c => c.id === id) || COLORS[0]).hex;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function getAllShops() {
+      const set = new Set(DEFAULT_SHOPS);
+      (state.roster || []).forEach(p => { if (p.shop) set.add(p.shop); });
+      Object.values(state.seats || {}).forEach(s => { if (s && s.shop) set.add(s.shop); });
+      return Array.from(set);
+    }
+
+    function populateFilterSelects() {
+      const shops = getAllShops();
+      ['filterShop', 'pickerShop'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">すべての店</option>' + shops.map(sh => `<option value="${escapeHtml(sh)}">${escapeHtml(sh)}</option>`).join('');
+        sel.value = prev;
+      });
+      const styleSel = document.getElementById('filterStyle');
+      if (styleSel) {
+        const prev = styleSel.value;
+        styleSel.innerHTML = '<option value="">すべてのスタイル</option>' + STYLES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
+        styleSel.value = prev;
+      }
+    }
+
+    function setView(v) {
+      currentView = v;
+      document.getElementById('viewTableBtn').classList.toggle('active', v === 'table');
+      document.getElementById('viewListBtn').classList.toggle('active', v === 'list');
+      document.getElementById('viewRosterBtn').classList.toggle('active', v === 'roster');
+      document.getElementById('tableView').style.display = v === 'table' ? 'block' : 'none';
+      document.getElementById('listView').style.display = v === 'list' ? 'flex' : 'none';
+      document.getElementById('rosterView').style.display = v === 'roster' ? 'block' : 'none';
+      document.getElementById('seatCountSelect').style.display = v === 'roster' ? 'none' : 'inline-block';
+      render();
+    }
+
+    function changeSeatCount(n) {
+      state.seatCount = parseInt(n, 10);
+      for (let i = 1; i <= state.seatCount; i++) {
+        if (!state.seats[i]) state.seats[i] = emptySeat();
+      }
+      if (state.heroSeat > state.seatCount) state.heroSeat = 1;
+      persist();
+      render();
+    }
+
+    function getSeatPosition(index, total) {
+      // Top center (-Math.PI / 2) is reserved for DEALER; seats S1..Sn go clockwise from DEALER's left
+      const angle = (-Math.PI / 2) + (2 * Math.PI * index / (total + 1));
+      const rx = 40;
+      const ry = 41;
+      return {
+        x: 50 + rx * Math.cos(angle),
+        y: 50 + ry * Math.sin(angle)
+      };
+    }
+
+    function render() {
+      updateRosterBadge();
+      document.getElementById('seatCountSelect').value = String(state.seatCount);
+      if (currentView === 'table') renderTable();
+      else if (currentView === 'list') renderList();
+      else {
+        populateFilterSelects();
+        renderRoster();
+      }
+    }
+
+    function renderTable() {
+      const wrap = document.getElementById('tableView');
+      let html = `
+        <div class="felt">
+          <div class="felt-title">${state.seatCount}-MAX TABLE</div>
+          <div class="felt-sub">席をタップしてメモ / 名簿呼出</div>
+        </div>
+        <div class="dealer-node" style="left:50%;top:9%;">
+          <div class="dealer-label">DEALER</div>
+        </div>
+      `;
+      for (let i = 1; i <= state.seatCount; i++) {
+        const s = state.seats[i] || emptySeat();
+        const pos = getSeatPosition(i, state.seatCount);
+        const isHero = state.heroSeat === i;
+        const hex = colorHex(s.color);
+        const borderStyle = s.color !== 'none' && !isHero ? `border-color:${hex};` : '';
+        const nameText = s.name || (isHero ? 'HERO' : '空 / 未入力');
+        const subText = [s.style, s.vpip ? `V:${s.vpip}` : '', s.shop ? s.shop : (s.tags.length ? `${s.tags.length}タグ` : '')].filter(Boolean).join(' · ');
+        html += `
+          <div class="seat-node ${isHero ? 'hero' : ''}" style="left:${pos.x}%;top:${pos.y}%;${borderStyle}" onclick="openEditor(${i})">
+            <div class="seat-head">
+              ${s.color !== 'none' ? `<span class="color-dot" style="background:${hex}"></span>` : ''}
+              <span>S${i}</span>
+              ${isHero ? `<span class="hero-badge">HERO</span>` : ''}
+            </div>
+            <div class="seat-name" style="color:${s.name || isHero ? '#f8fafc' : '#64748b'}">${escapeHtml(nameText)}</div>
+            ${subText ? `<div class="seat-meta">${escapeHtml(subText)}</div>` : ''}
+          </div>
+        `;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function renderList() {
+      const wrap = document.getElementById('listView');
+      let html = '';
+      for (let i = 1; i <= state.seatCount; i++) {
+        const s = state.seats[i] || emptySeat();
+        const isHero = state.heroSeat === i;
+        const hex = colorHex(s.color);
+        html += `
+          <div class="list-card ${isHero ? 'hero' : ''}" style="border-left-color:${hex}" onclick="openEditor(${i})">
+            <div class="list-card-top">
+              <div class="list-title">
+                <span style="color:var(--muted);font-size:12px;">S${i}</span>
+                ${isHero ? `<span class="hero-badge">HERO</span>` : ''}
+                <span>${escapeHtml(s.name || '未入力')}</span>
+                ${s.shop ? `<span class="shop-badge">${escapeHtml(s.shop)}</span>` : ''}
+              </div>
+              <div style="display:flex;gap:4px;align-items:center;">
+                ${s.vpip ? `<span class="list-style">VPIP ${escapeHtml(s.vpip)}</span>` : ''}
+                ${s.style ? `<span class="list-style">${escapeHtml(s.style)}</span>` : ''}
+              </div>
+            </div>
+            ${s.tags.length ? `<div class="tag-row">${s.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            ${s.memo ? `<div class="list-memo">${escapeHtml(s.memo)}</div>` : ''}
+          </div>
+        `;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function filterRosterItems(query, shopFilter, styleFilter) {
+      const q = (query || '').trim().toLowerCase();
+      return (state.roster || []).filter(p => {
+        if (shopFilter && p.shop !== shopFilter) return false;
+        if (styleFilter && p.style !== styleFilter) return false;
+        if (!q) return true;
+        const hay = [p.name, p.shop, p.style, p.vpip, (p.tags || []).join(' '), p.memo].join(' ').toLowerCase();
+        return hay.includes(q);
+      }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+
+    function renderRoster() {
+      const wrap = document.getElementById('rosterList');
+      const q = document.getElementById('rosterSearch').value;
+      const sh = document.getElementById('filterShop').value;
+      const st = document.getElementById('filterStyle').value;
+      const items = filterRosterItems(q, sh, st);
+
+      if (!items.length) {
+        wrap.innerHTML = `<div class="empty-state">${(state.roster || []).length === 0 ? 'まだ名簿に登録されていません。<br>各席の編集画面から「名簿に保存 / 更新」を押すとここに追加されます。' : '条件に一致するプレイヤーが見つかりません。'}</div>`;
+        return;
+      }
+
+      wrap.innerHTML = items.map(p => {
+        const hex = colorHex(p.color);
+        const seatOptions = Array.from({ length: state.seatCount }, (_, idx) => {
+          const sn = idx + 1;
+          return `<option value="${sn}">S${sn}へ</option>`;
+        }).join('');
+        return `
+          <div class="list-card" style="border-left-color:${hex};cursor:default;">
+            <div class="list-card-top">
+              <div class="list-title">
+                <span>${escapeHtml(p.name || '名前なし')}</span>
+                ${p.shop ? `<span class="shop-badge">${escapeHtml(p.shop)}</span>` : ''}
+              </div>
+              <div style="display:flex;gap:4px;align-items:center;">
+                ${p.vpip ? `<span class="list-style">VPIP ${escapeHtml(p.vpip)}</span>` : ''}
+                ${p.style ? `<span class="list-style">${escapeHtml(p.style)}</span>` : ''}
+              </div>
+            </div>
+            ${p.tags && p.tags.length ? `<div class="tag-row">${p.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            ${p.memo ? `<div class="list-memo">${escapeHtml(p.memo)}</div>` : ''}
+            <div class="roster-actions">
+              <select id="loadSeat_${escapeHtml(p.id)}" class="btn">${seatOptions}</select>
+              <button class="btn btn-blue" onclick="loadRosterToSelectedSeat('${escapeHtml(p.id)}')">席に呼出</button>
+              <button class="btn btn-danger" style="margin-left:auto;" onclick="deleteRosterItem('${escapeHtml(p.id)}')">削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadRosterToSelectedSeat(rosterId) {
+      const sel = document.getElementById('loadSeat_' + rosterId);
+      const seatNum = parseInt(sel.value, 10);
+      applyRosterToSeat(rosterId, seatNum);
+      setView('table');
+    }
+
+    function applyRosterToSeat(rosterId, seatNum) {
+      const p = (state.roster || []).find(item => item.id === rosterId);
+      if (!p || !seatNum) return;
+      state.seats[seatNum] = {
+        name: p.name || '',
+        vpip: p.vpip || '',
+        shop: p.shop || '',
+        color: p.color || 'none',
+        style: p.style || '',
+        tags: Array.isArray(p.tags) ? [...p.tags] : [],
+        memo: p.memo || '',
+        rosterId: p.id
+      };
+      persist();
+      toast(`「${p.name || 'プレイヤー'}」を Seat ${seatNum} に呼び出しました`);
+      if (editingSeat === seatNum) openEditor(seatNum);
+      render();
+    }
+
+    function deleteRosterItem(rosterId) {
+      const p = (state.roster || []).find(item => item.id === rosterId);
+      if (!confirm(`名簿から「${(p && p.name) || 'このプレイヤー'}」を削除しますか？`)) return;
+      state.roster = (state.roster || []).filter(item => item.id !== rosterId);
+      Object.values(state.seats).forEach(s => { if (s.rosterId === rosterId) s.rosterId = null; });
+      persist();
+      populateFilterSelects();
+      renderRoster();
+      toast('名簿から削除しました');
+    }
+
+    function saveCurrentToRoster() {
+      if (!editingSeat) return;
+      const s = state.seats[editingSeat];
+      if (!s.name.trim()) {
+        alert('名簿に保存するには、呼び名 / 特徴を入力してください。');
+        return;
+      }
+      if (!Array.isArray(state.roster)) state.roster = [];
+      let existing = s.rosterId ? state.roster.find(p => p.id === s.rosterId) : null;
+      if (!existing) {
+        existing = state.roster.find(p => p.name === s.name.trim() && (p.shop || '') === (s.shop || ''));
+      }
+      if (existing) {
+        existing.name = s.name.trim();
+        existing.vpip = s.vpip;
+        existing.shop = s.shop.trim();
+        existing.color = s.color;
+        existing.style = s.style;
+        existing.tags = [...s.tags];
+        existing.memo = s.memo;
+        existing.updatedAt = Date.now();
+        s.rosterId = existing.id;
+        toast(`名簿の「${existing.name}」を更新しました`);
+      } else {
+        const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        state.roster.push({
+          id,
+          name: s.name.trim(),
+          vpip: s.vpip,
+          shop: s.shop.trim(),
+          color: s.color,
+          style: s.style,
+          tags: [...s.tags],
+          memo: s.memo,
+          updatedAt: Date.now()
+        });
+        s.rosterId = id;
+        toast(`「${s.name.trim()}」を名簿に保存しました`);
+      }
+      persist();
+      populateFilterSelects();
+      render();
+    }
+
+    function openPickerForSeat(seatNum) {
+      pickerTargetSeat = seatNum;
+      document.getElementById('pickerTitle').textContent = `Seat ${seatNum} に名簿から呼出`;
+      document.getElementById('pickerSearch').value = '';
+      populateFilterSelects();
+      renderPicker();
+      document.getElementById('pickerOverlay').classList.add('open');
+    }
+
+    function closePicker() {
+      document.getElementById('pickerOverlay').classList.remove('open');
+      pickerTargetSeat = null;
+    }
+
+    function renderPicker() {
+      const wrap = document.getElementById('pickerList');
+      const q = document.getElementById('pickerSearch').value;
+      const sh = document.getElementById('pickerShop').value;
+      const items = filterRosterItems(q, sh, '');
+      if (!items.length) {
+        wrap.innerHTML = `<div class="empty-state">該当するプレイヤーがいません</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map(p => {
+        const hex = colorHex(p.color);
+        return `
+          <div class="list-card" style="border-left-color:${hex}" onclick="selectFromPicker('${escapeHtml(p.id)}')">
+            <div class="list-card-top">
+              <div class="list-title">
+                <span>${escapeHtml(p.name || '名前なし')}</span>
+                ${p.shop ? `<span class="shop-badge">${escapeHtml(p.shop)}</span>` : ''}
+              </div>
+              ${p.style ? `<span class="list-style">${escapeHtml(p.style)}</span>` : ''}
+            </div>
+            ${p.tags && p.tags.length ? `<div class="tag-row">${p.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            ${p.memo ? `<div class="list-memo">${escapeHtml(p.memo)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectFromPicker(rosterId) {
+      if (!pickerTargetSeat) return;
+      const seatNum = pickerTargetSeat;
+      closePicker();
+      applyRosterToSeat(rosterId, seatNum);
+    }
+
+    function openEditor(seatNum) {
+      editingSeat = seatNum;
+      const s = state.seats[seatNum] || (state.seats[seatNum] = emptySeat());
+      document.getElementById('editorSeatLabel').textContent = `Seat ${seatNum}`;
+      const heroBtn = document.getElementById('heroToggleBtn');
+      const isHero = state.heroSeat === seatNum;
+      heroBtn.textContent = isHero ? '★ HERO' : '☆ HEROにする';
+      heroBtn.classList.toggle('btn-active', isHero);
+
+      document.getElementById('playerName').value = s.name || '';
+      document.getElementById('playerVpip').value = s.vpip || '';
+      document.getElementById('playerShop').value = s.shop || '';
+      document.getElementById('playerMemo').value = s.memo || '';
+
+      renderShopChips(s.shop || '');
+      renderColorGrid(s.color || 'none');
+      renderStyleChips(s.style || '');
+      renderTagChips('preflopChips', TAGS.preflop, s.tags || []);
+      renderTagChips('postflopChips', TAGS.postflop, s.tags || []);
+      renderTagChips('tellChips', TAGS.tell, s.tags || []);
+
+      const moveSel = document.getElementById('moveTarget');
+      moveSel.innerHTML = '';
+      for (let i = 1; i <= state.seatCount; i++) {
+        if (i === seatNum) continue;
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `S${i}と入替`;
+        moveSel.appendChild(opt);
+      }
+
+      document.getElementById('editorOverlay').classList.add('open');
+    }
+
+    function closeEditor() {
+      document.getElementById('editorOverlay').classList.remove('open');
+      editingSeat = null;
+      render();
+    }
+
+    function renderShopChips(activeShop) {
+      const shops = getAllShops();
+      document.getElementById('shopChips').innerHTML = shops.map(sh =>
+        `<button type="button" class="chip shop-chip ${sh === activeShop ? 'active' : ''}" onclick="setShop('${escapeHtml(sh)}')">${escapeHtml(sh)}</button>`
+      ).join('');
+    }
+
+    function setShop(sh) {
+      if (!editingSeat) return;
+      const s = state.seats[editingSeat];
+      s.shop = s.shop === sh ? '' : sh;
+      document.getElementById('playerShop').value = s.shop;
+      persist();
+      renderShopChips(s.shop);
+      render();
+    }
+
+    function renderColorGrid(activeId) {
+      document.getElementById('colorGrid').innerHTML = COLORS.map(c =>
+        `<button type="button" class="color-btn ${c.id === activeId ? 'active' : ''}" style="${c.id === activeId ? `border-color:${c.hex};background:rgba(255,255,255,0.08);` : ''}" onclick="setColor('${c.id}')"><span class="swatch" style="background:${c.hex}"></span><span>${c.label}</span></button>`
+      ).join('');
+    }
+
+    function renderStyleChips(activeStyle) {
+      document.getElementById('styleChips').innerHTML = STYLES.map(st =>
+        `<button type="button" class="chip ${st === activeStyle ? 'active' : ''}" onclick="setStyle('${st}')">${st}</button>`
+      ).join('');
+    }
+
+    function renderTagChips(containerId, list, activeTags) {
+      document.getElementById(containerId).innerHTML = list.map(t =>
+        `<button type="button" class="chip ${activeTags.includes(t) ? 'active' : ''}" onclick="toggleTag('${t}')">${t}</button>`
+      ).join('');
+    }
+
+    function saveField() {
+      if (!editingSeat) return;
+      const s = state.seats[editingSeat];
+      s.name = document.getElementById('playerName').value;
+      s.vpip = document.getElementById('playerVpip').value;
+      s.shop = document.getElementById('playerShop').value;
+      s.memo = document.getElementById('playerMemo').value;
+      persist();
+      renderShopChips(s.shop);
+      render();
+    }
+
+    function setColor(id) {
+      if (!editingSeat) return;
+      state.seats[editingSeat].color = id;
+      persist();
+      renderColorGrid(id);
+      render();
+    }
+
+    function setStyle(st) {
+      if (!editingSeat) return;
+      const s = state.seats[editingSeat];
+      s.style = s.style === st ? '' : st;
+      persist();
+      renderStyleChips(s.style);
+      render();
+    }
+
+    function toggleTag(t) {
+      if (!editingSeat) return;
+      const s = state.seats[editingSeat];
+      const idx = s.tags.indexOf(t);
+      if (idx >= 0) s.tags.splice(idx, 1);
+      else s.tags.push(t);
+      persist();
+      renderTagChips('preflopChips', TAGS.preflop, s.tags);
+      renderTagChips('postflopChips', TAGS.postflop, s.tags);
+      renderTagChips('tellChips', TAGS.tell, s.tags);
+      render();
+    }
+
+    function toggleHero() {
+      if (!editingSeat) return;
+      state.heroSeat = editingSeat;
+      persist();
+      openEditor(editingSeat);
+      render();
+      toast(`Seat ${editingSeat} をHEROに設定`);
+    }
+
+    function swapSeat() {
+      if (!editingSeat) return;
+      const target = parseInt(document.getElementById('moveTarget').value, 10);
+      if (!target) return;
+      const tmp = state.seats[editingSeat];
+      state.seats[editingSeat] = state.seats[target] || emptySeat();
+      state.seats[target] = tmp || emptySeat();
+      if (state.heroSeat === editingSeat) state.heroSeat = target;
+      else if (state.heroSeat === target) state.heroSeat = editingSeat;
+      persist();
+      toast(`Seat ${editingSeat} ⇄ Seat ${target} 入替完了`);
+      closeEditor();
+    }
+
+    function deleteCurrentSeat() {
+      if (!editingSeat) return;
+      if (!confirm(`Seat ${editingSeat} のメモを削除しますか？（名簿には残ります）`)) return;
+      state.seats[editingSeat] = emptySeat();
+      persist();
+      toast(`Seat ${editingSeat} を削除`);
+      closeEditor();
+    }
+
+    function clearAll() {
+      if (!confirm('全シートのメモをすべて削除しますか？（名簿は消えません）')) return;
+      for (let i = 1; i <= 9; i++) state.seats[i] = emptySeat();
+      persist();
+      render();
+      toast('テーブルのメモをクリアしました');
+    }
+
+    async function copyAllMemos() {
+      const lines = [`【ポーカーメモ ${state.seatCount}-max】`];
+      for (let i = 1; i <= state.seatCount; i++) {
+        const s = state.seats[i] || emptySeat();
+        if (!s.name && !s.style && !s.vpip && !s.shop && !s.tags.length && !s.memo && state.heroSeat !== i) continue;
+        const head = `S${i}${state.heroSeat === i ? '(HERO)' : ''}: ${s.name || '未入力'}`;
+        const meta = [s.shop, s.style, s.vpip ? `VPIP:${s.vpip}` : ''].filter(Boolean).join(' / ');
+        const tagLine = s.tags.length ? `[${s.tags.join(', ')}]` : '';
+        lines.push([head, meta, tagLine, s.memo].filter(Boolean).join(' | '));
+      }
+      const text = lines.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('全メモをコピーしました');
+      } catch (e) {
+        prompt('以下をコピーしてください', text);
+      }
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `poker_memo_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('JSONを出力しました（名簿含む）');
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !parsed.seats) throw new Error('invalid');
+          if (!Array.isArray(parsed.roster)) parsed.roster = [];
+          state = parsed;
+          persist();
+          populateFilterSelects();
+          render();
+          toast('JSONを読み込みました');
+        } catch (e) {
+          alert('JSONファイルの形式が正しくありません。');
+        }
+        ev.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    populateFilterSelects();
+    render();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
