@@ -342,8 +342,12 @@
       <div class="muted" style="margin-bottom:3px;">メモ</div>
       <textarea id="pMemo" placeholder="例: 3betが広い、リバーで降りがち"></textarea>
       <div class="row" style="margin-top:8px;">
-        <button class="primary" style="flex:1;" onclick="saveSeatPlayer()">保存</button>
+        <button class="primary" style="flex:1;" onclick="saveSeatPlayer()">席に保存</button>
         <button class="danger" onclick="clearSeatPlayer()">空席にする</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button class="sm blue" style="flex:1;" onclick="savePlayerToList()">👤 プレイヤーリストに保存</button>
+        <button class="sm" style="flex:1;" onclick="openPlayerListModal()">📥 リストから呼出</button>
       </div>
       <div id="playerRelatedHands" style="margin-top:12px;"></div>
     </div>
@@ -357,6 +361,18 @@
         <button class="sm" onclick="closePresetModal()">閉じる</button>
       </div>
       <div id="presetList"></div>
+    </div>
+  </div>
+
+  <!-- PLAYER LIST MODAL -->
+  <div class="modal-bg" id="playerListModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span id="playerListModalTitle">プレイヤーリスト（常連メモ）</span>
+        <button class="sm" onclick="closePlayerListModal()">閉じる</button>
+      </div>
+      <input type="text" id="playerSearchInput" placeholder="名前・スタイル・メモで検索..." style="margin-bottom:8px;" oninput="renderPlayerListModal()" />
+      <div id="playerListContainer"></div>
     </div>
   </div>
 
@@ -402,7 +418,8 @@
       heroSeat: 1,
       seats: {},
       hands: [],
-      presets: []
+      presets: [],
+      players: []
     };
 
     let editingSeat = null;
@@ -554,6 +571,102 @@
       persist();
       renderTable();
       closeSeatModal();
+    }
+
+
+    function savePlayerToList() {
+      const name = document.getElementById('pName').value.trim();
+      const memo = document.getElementById('pMemo').value.trim();
+      if (!name && !draftStyle && !memo) {
+        toast('名前や特徴を入力してください');
+        return;
+      }
+      const existingIdx = state.players.findIndex(p => name && p.name === name);
+      const entry = {
+        id: existingIdx >= 0 ? state.players[existingIdx].id : ('pl_' + Date.now()),
+        name: name || '名無し',
+        style: draftStyle,
+        level: draftLevel,
+        memo: memo,
+        updatedAt: state.date
+      };
+      if (existingIdx >= 0) {
+        if (!confirm(`「${entry.name}」はすでにリストにあります。内容を上書きしますか？`)) return;
+        state.players[existingIdx] = entry;
+      } else {
+        state.players.unshift(entry);
+      }
+      persist();
+      toast('プレイヤーリストに保存しました');
+    }
+
+    function openPlayerListModal() {
+      document.getElementById('playerListModalTitle').textContent = editingSeat
+        ? `${editingSeat}番席へ呼出（プレイヤーリスト）`
+        : 'プレイヤーリスト（常連メモ）';
+      document.getElementById('playerSearchInput').value = '';
+      renderPlayerListModal();
+      document.getElementById('playerListModal').classList.add('open');
+    }
+
+    function closePlayerListModal() {
+      document.getElementById('playerListModal').classList.remove('open');
+    }
+
+    function renderPlayerListModal() {
+      const box = document.getElementById('playerListContainer');
+      const q = (document.getElementById('playerSearchInput').value || '').trim().toLowerCase();
+      const list = state.players.filter(p => {
+        if (!q) return true;
+        return (p.name || '').toLowerCase().includes(q)
+          || (p.style || '').toLowerCase().includes(q)
+          || (p.memo || '').toLowerCase().includes(q);
+      });
+      if (!list.length) {
+        box.innerHTML = '<div class="muted">保存されたプレイヤーはまだありません</div>';
+        return;
+      }
+      box.innerHTML = list.map(p => {
+        const lv = getLevelObj(p.level);
+        return `
+          <div class="hand-card row" style="justify-content:space-between; align-items:flex-start;">
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:13px;">
+                <span class="seat-dot" style="background:${lv.color}"></span>${p.name}
+                ${p.style ? `<span class="badge" style="margin-left:4px;">${p.style}</span>` : ''}
+              </div>
+              <div class="muted" style="margin-top:2px;">${lv.label}${p.memo ? ' ｜ ' + p.memo : ''}</div>
+            </div>
+            <div class="row" style="gap:5px;">
+              <button class="sm primary" onclick="assignPlayerFromList('${p.id}')">呼出</button>
+              <button class="sm danger" onclick="deletePlayerFromList('${p.id}')">削除</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function assignPlayerFromList(playerId) {
+      const p = state.players.find(item => item.id === playerId);
+      if (!p || !editingSeat) return;
+      state.seats[editingSeat] = {
+        id: p.id,
+        name: p.name,
+        style: p.style || '',
+        level: p.level || 'std',
+        memo: p.memo || ''
+      };
+      persist();
+      renderTable();
+      closePlayerListModal();
+      closeSeatModal();
+      toast(`${editingSeat}番席に「${p.name}」を呼び出しました`);
+    }
+
+    function deletePlayerFromList(playerId) {
+      if (!confirm('このプレイヤーをリストから削除しますか？')) return;
+      state.players = state.players.filter(item => item.id !== playerId);
+      persist();
+      renderPlayerListModal();
     }
 
     function saveTablePreset() {
@@ -880,7 +993,8 @@
             heroSeat: imported.heroSeat || 1,
             seats: imported.seats && typeof imported.seats === 'object' ? imported.seats : {},
             hands: Array.isArray(imported.hands) ? imported.hands : [],
-            presets: Array.isArray(imported.presets) ? imported.presets : []
+            presets: Array.isArray(imported.presets) ? imported.presets : [],
+            players: Array.isArray(imported.players) ? imported.players : []
           };
           persist();
           document.getElementById('venueSearch').value = state.venue;
