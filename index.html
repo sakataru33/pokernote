@@ -579,18 +579,37 @@
     }
 
     function saveSeatPlayer() {
+      const name = document.getElementById('pName').value.trim();
+      const venue = document.getElementById('pVenue').value.trim() || state.venue || '';
+      const memo = document.getElementById('pMemo').value.trim();
+      const id = (state.seats[editingSeat] && state.seats[editingSeat].id) || ('p_' + editingSeat + '_' + Date.now());
       state.seats[editingSeat] = {
-        id: (state.seats[editingSeat] && state.seats[editingSeat].id) || ('p_' + editingSeat + '_' + Date.now()),
-        name: document.getElementById('pName').value.trim(),
-        venue: document.getElementById('pVenue').value.trim() || state.venue || '',
+        id: id,
+        name: name,
+        venue: venue,
         style: draftStyle,
         level: draftLevel,
-        memo: document.getElementById('pMemo').value.trim()
+        memo: memo
       };
+      // 席に保存したときも自動でプレイヤーリストへ登録・更新
+      if (name || draftStyle || memo) {
+        const existingIdx = state.players.findIndex(p => (name && p.name === name) || p.id === id);
+        const entry = {
+          id: existingIdx >= 0 ? state.players[existingIdx].id : id,
+          name: name || '名無し',
+          venue: venue,
+          style: draftStyle,
+          level: draftLevel,
+          memo: memo,
+          updatedAt: state.date
+        };
+        if (existingIdx >= 0) state.players[existingIdx] = entry;
+        else state.players.unshift(entry);
+      }
       persist();
       renderTable();
       closeSeatModal();
-      toast('メモを保存しました');
+      toast('席とプレイヤーリストに保存しました');
     }
 
     function clearSeatPlayer() {
