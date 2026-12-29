@@ -108,6 +108,8 @@
       transition: border-color .15s;
     }
     .seat.hero { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16,185,129,.25); }
+    .seat.dragging { opacity: 0.7; z-index: 40; border-color: var(--amber) !important; box-shadow: 0 0 0 3px rgba(245,158,11,.4); transform: translate(-50%, -50%) scale(1.08) !important; }
+    .seat.drop-target { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(16,185,129,.55) !important; background: rgba(16, 185, 129, 0.2) !important; }
     .seat-num { font-size: 10px; color: var(--muted); font-weight: 700; }
     .seat-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .seat-style { font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -215,6 +217,7 @@
           <div class="row">
             <button class="sm" onclick="saveTablePreset()">💾 今の卓を保存</button>
             <button class="sm" onclick="openPresetModal()">📂 読込</button>
+            <button class="sm danger" onclick="clearAllSeats()">🧹 新テーブル</button>
           </div>
         </div>
       </div>
@@ -222,7 +225,7 @@
       <div class="poker-table" id="pokerTable">
         <div class="dealer-tag">DEALER</div>
       </div>
-      <div class="muted" style="text-align:center;">※ 席をタップしてメモ編集 / 自分の席(Hero)設定 / その相手でハンド記録</div>
+      <div class="muted" style="text-align:center;">※ タップで編集 / <strong>長押し＆ドラッグで席の移動・入れ替え</strong></div>
     </section>
 
     <!-- TAB 2: HAND RECORDER -->
@@ -297,7 +300,35 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>④ メモ（任意）</span></div>
+        <div class="panel-title"><span>④ 結果 & 相手のハンド（任意・後から履歴でも入力可）</span></div>
+        <div class="muted" style="margin-bottom:4px;">勝敗</div>
+        <div class="chip-row" id="resultChips" style="margin-bottom:10px;">
+          <button type="button" class="chip" onclick="setHandResult('WIN')">WIN (勝ち)</button>
+          <button type="button" class="chip" onclick="setHandResult('LOSE')">LOSE (負け)</button>
+          <button type="button" class="chip" onclick="setHandResult('CHOP')">CHOP (引分)</button>
+          <button type="button" class="chip" onclick="setHandResult('')">未入力</button>
+        </div>
+        <div class="muted" style="margin-bottom:4px;">相手のハンド（ボタン入力 or 自由入力）</div>
+        <div class="row" style="margin-bottom:6px; align-items:center;">
+          <div class="slot-group">
+            <span class="slot-label">相手</span>
+            <div class="card-slot" id="vhSlot0" onclick="activeVhTarget='tab2'; vhActiveSlot=0; renderVillainPicker();"></div>
+            <div class="card-slot" id="vhSlot1" onclick="activeVhTarget='tab2'; vhActiveSlot=1; renderVillainPicker();"></div>
+          </div>
+          <button type="button" class="sm" onclick="setVillainMuck('tab2')">マック/不明</button>
+          <button type="button" class="sm" onclick="clearVillainCards('tab2')">クリア</button>
+        </div>
+        <div id="vhPickerTab2" style="margin-bottom:8px;">
+          <div class="suit-row" id="vhSuitButtonsTab2">
+            <button type="button" class="picker-btn" onclick="selectVhSuit('s')">♠</button>
+            <button type="button" class="picker-btn red-suit" onclick="selectVhSuit('h')">♥</button>
+            <button type="button" class="picker-btn red-suit" onclick="selectVhSuit('d')">♦</button>
+            <button type="button" class="picker-btn" onclick="selectVhSuit('c')">♣</button>
+          </div>
+          <div class="rank-grid" id="vhRankButtonsTab2"></div>
+        </div>
+        <input type="text" id="villainHandInput" placeholder="例: AKs / Qd Jc / 99" style="margin-bottom:10px;" />
+        <div class="muted" style="margin-bottom:4px;">メモ</div>
         <textarea id="handNote" placeholder="例: ターンで止まるべきだった？相手は降りにくそうだった"></textarea>
         <div class="row" style="margin-top:10px;">
           <button class="primary" style="flex:1; padding:12px;" onclick="saveHand()">このハンドを保存</button>
@@ -375,6 +406,46 @@
         <button class="sm" style="flex:1;" onclick="openPlayerListModal()">📥 リストから呼出</button>
       </div>
       <div id="playerRelatedHands" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- RESULT EDIT MODAL -->
+  <div class="modal-bg" id="resultModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span>相手のハンド・勝敗を入力</span>
+        <button class="sm" onclick="closeResultModal()">閉じる</button>
+      </div>
+      <div class="muted" style="margin-bottom:4px;">勝敗</div>
+      <div class="chip-row" id="editResultChips" style="margin-bottom:10px;">
+        <button type="button" class="chip" onclick="setEditResult('WIN')">WIN (勝ち)</button>
+        <button type="button" class="chip" onclick="setEditResult('LOSE')">LOSE (負け)</button>
+        <button type="button" class="chip" onclick="setEditResult('CHOP')">CHOP (引分)</button>
+        <button type="button" class="chip" onclick="setEditResult('')">未入力</button>
+      </div>
+      <div class="muted" style="margin-bottom:4px;">相手のハンド（ボタン入力 or 自由入力）</div>
+      <div class="row" style="margin-bottom:6px; align-items:center;">
+        <div class="slot-group">
+          <span class="slot-label">相手</span>
+          <div class="card-slot" id="editVhSlot0" onclick="activeVhTarget='modal'; vhActiveSlot=0; renderVillainPicker();"></div>
+          <div class="card-slot" id="editVhSlot1" onclick="activeVhTarget='modal'; vhActiveSlot=1; renderVillainPicker();"></div>
+        </div>
+        <button type="button" class="sm" onclick="setVillainMuck('modal')">マック/不明</button>
+        <button type="button" class="sm" onclick="clearVillainCards('modal')">クリア</button>
+      </div>
+      <div id="vhPickerModal" style="margin-bottom:8px;">
+        <div class="suit-row" id="vhSuitButtonsModal">
+          <button type="button" class="picker-btn" onclick="selectVhSuit('s')">♠</button>
+          <button type="button" class="picker-btn red-suit" onclick="selectVhSuit('h')">♥</button>
+          <button type="button" class="picker-btn red-suit" onclick="selectVhSuit('d')">♦</button>
+          <button type="button" class="picker-btn" onclick="selectVhSuit('c')">♣</button>
+        </div>
+        <div class="rank-grid" id="vhRankButtonsModal"></div>
+      </div>
+      <input type="text" id="editVillainHandInput" placeholder="例: AKs / Qd Jc / 99" style="margin-bottom:12px;" />
+      <div class="row">
+        <button class="primary" style="flex:1;" onclick="saveEditedResult()">保存</button>
+      </div>
     </div>
   </div>
 
@@ -465,8 +536,16 @@
       villains: [],
       street: 'Preflop',
       actorIdx: 0,
-      actions: []
+      actions: [],
+      result: ''
     };
+    let editingHandIdx = null;
+    let editResultDraft = '';
+    let activeVhTarget = 'tab2';
+    let vhActiveSlot = 0;
+    let vhActiveSuit = 's';
+    let vhCardsTab2 = ['', ''];
+    let vhCardsModal = ['', ''];
 
     function loadState() {
       try {
@@ -518,6 +597,23 @@
       return LEVELS.find(l => l.id === id) || LEVELS[2];
     }
 
+    let dragState = { active: false, fromSeat: null, overSeat: null, timer: null, startX: 0, startY: 0, didDrag: false };
+
+    function swapSeats(from, to) {
+      if (!from || !to || from === to) return;
+      const a = state.seats[from];
+      const b = state.seats[to];
+      if (b) state.seats[from] = b;
+      else delete state.seats[from];
+      if (a) state.seats[to] = a;
+      else delete state.seats[to];
+      if (state.heroSeat === from) state.heroSeat = to;
+      else if (state.heroSeat === to) state.heroSeat = from;
+      persist();
+      renderTable();
+      toast(`${from}番席 ⇄ ${to}番席 を入れ替えました`);
+    }
+
     function renderTable() {
       const table = document.getElementById('pokerTable');
       table.querySelectorAll('.seat').forEach(el => el.remove());
@@ -526,14 +622,76 @@
         const pos = SEAT_POS[i - 1];
         const div = document.createElement('div');
         div.className = 'seat' + (state.heroSeat === i ? ' hero' : '');
+        div.dataset.seat = String(i);
         div.style.left = pos.left;
         div.style.top = pos.top;
         div.style.transform = 'translate(-50%, -50%)';
+        div.style.touchAction = 'none';
         const lv = getLevelObj(p.level);
         const dot = p.name || p.style ? `<span class="seat-dot" style="background:${lv.color}"></span>` : '';
         const name = state.heroSeat === i ? '★ Hero (自分)' : (p.name || '空席');
         div.innerHTML = `<div class="seat-num">${i}番席</div><div class="seat-name">${dot}${name}</div><div class="seat-style">${p.style || ''}</div>`;
-        div.onclick = () => openSeatModal(i);
+
+        div.addEventListener('pointerdown', (e) => {
+          dragState.startX = e.clientX;
+          dragState.startY = e.clientY;
+          dragState.fromSeat = i;
+          dragState.didDrag = false;
+          clearTimeout(dragState.timer);
+          dragState.timer = setTimeout(() => {
+            dragState.active = true;
+            dragState.didDrag = true;
+            div.classList.add('dragging');
+            try { div.setPointerCapture(e.pointerId); } catch (_) {}
+            if (navigator.vibrate) navigator.vibrate(25);
+          }, 240);
+        });
+
+        div.addEventListener('pointermove', (e) => {
+          if (!dragState.active) {
+            if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 10) {
+              clearTimeout(dragState.timer);
+            }
+            return;
+          }
+          e.preventDefault();
+          const elUnder = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList && el.classList.contains('seat'));
+          const targetSeat = elUnder ? Number(elUnder.dataset.seat) : null;
+          table.querySelectorAll('.seat').forEach(s => s.classList.remove('drop-target'));
+          if (targetSeat && targetSeat !== dragState.fromSeat) {
+            elUnder.classList.add('drop-target');
+            dragState.overSeat = targetSeat;
+          } else {
+            dragState.overSeat = null;
+          }
+        });
+
+        const endDrag = () => {
+          clearTimeout(dragState.timer);
+          if (dragState.active) {
+            const from = dragState.fromSeat;
+            const to = dragState.overSeat;
+            dragState.active = false;
+            dragState.fromSeat = null;
+            dragState.overSeat = null;
+            table.querySelectorAll('.seat').forEach(s => s.classList.remove('dragging', 'drop-target'));
+            if (from && to && from !== to) {
+              swapSeats(from, to);
+            }
+          }
+        };
+        div.addEventListener('pointerup', endDrag);
+        div.addEventListener('pointercancel', endDrag);
+
+        div.addEventListener('click', (e) => {
+          if (dragState.didDrag) {
+            e.preventDefault();
+            dragState.didDrag = false;
+            return;
+          }
+          openSeatModal(i);
+        });
+
         table.appendChild(div);
       }
     }
@@ -768,13 +926,98 @@
     }
     function deletePreset(idx) { state.presets.splice(idx, 1); persist(); openPresetModal(); }
 
+    function clearAllSeats() {
+      if (!confirm('今のテーブルの席メモをすべて空席にしますか？（プレイヤーリストは消えません）')) return;
+      state.seats = {};
+      persist();
+      renderTable();
+      toast('新テーブルにリセットしました');
+    }
+
     /* ---- HAND RECORDER ---- */
+
+    function getVhCards(target) {
+      return target === 'modal' ? vhCardsModal : vhCardsTab2;
+    }
+
+    function setVhInputText(target) {
+      const cards = getVhCards(target);
+      const text = cards.filter(Boolean).map(formatSingleCard).join(' ');
+      const inputId = target === 'modal' ? 'editVillainHandInput' : 'villainHandInput';
+      document.getElementById(inputId).value = text;
+    }
+
+    function renderVillainPicker() {
+      const targets = [
+        { key: 'tab2', slot0: 'vhSlot0', slot1: 'vhSlot1', suitBox: 'vhSuitButtonsTab2', rankBox: 'vhRankButtonsTab2' },
+        { key: 'modal', slot0: 'editVhSlot0', slot1: 'editVhSlot1', suitBox: 'vhSuitButtonsModal', rankBox: 'vhRankButtonsModal' }
+      ];
+      targets.forEach(t => {
+        const cards = getVhCards(t.key);
+        [0, 1].forEach(i => {
+          const el = document.getElementById(t.slot0.replace('0', String(i)));
+          if (!el) return;
+          const c = cards[i];
+          const isRed = c && (c[1] === 'h' || c[1] === 'd');
+          el.className = 'card-slot' + (activeVhTarget === t.key && vhActiveSlot === i ? ' active' : '') + (c ? ' filled' : '') + (isRed ? ' red' : '');
+          el.innerHTML = c ? `<span>${c[0]}</span><span>${SUITS[c[1]]}</span>` : '';
+        });
+        const suitEl = document.getElementById(t.suitBox);
+        if (suitEl) {
+          suitEl.querySelectorAll('button').forEach((btn, idx) => {
+            btn.classList.toggle('active', vhActiveSuit === ['s','h','d','c'][idx]);
+          });
+        }
+        const rankEl = document.getElementById(t.rankBox);
+        if (rankEl) {
+          const used = new Set(cards.filter(Boolean));
+          rankEl.innerHTML = RANKS.map(r => {
+            const code = r + vhActiveSuit;
+            const dis = used.has(code);
+            return `<button type="button" class="picker-btn ${dis?'disabled':''}" onclick="activeVhTarget='${t.key}'; pickVhRank('${r}')">${r}</button>`;
+          }).join('');
+        }
+      });
+    }
+
+    function selectVhSuit(s) {
+      vhActiveSuit = s;
+      renderVillainPicker();
+    }
+
+    function pickVhRank(r) {
+      const cards = getVhCards(activeVhTarget);
+      cards[vhActiveSlot] = r + vhActiveSuit;
+      if (vhActiveSlot === 0) vhActiveSlot = 1;
+      setVhInputText(activeVhTarget);
+      renderVillainPicker();
+    }
+
+    function clearVillainCards(target) {
+      if (target === 'modal') vhCardsModal = ['', ''];
+      else vhCardsTab2 = ['', ''];
+      activeVhTarget = target;
+      vhActiveSlot = 0;
+      const inputId = target === 'modal' ? 'editVillainHandInput' : 'villainHandInput';
+      document.getElementById(inputId).value = '';
+      renderVillainPicker();
+    }
+
+    function setVillainMuck(target) {
+      if (target === 'modal') vhCardsModal = ['', ''];
+      else vhCardsTab2 = ['', ''];
+      const inputId = target === 'modal' ? 'editVillainHandInput' : 'villainHandInput';
+      document.getElementById(inputId).value = 'マック/不明';
+      renderVillainPicker();
+    }
+
     function renderHandRecorder() {
       renderVillainChips();
       renderCardPicker();
       renderActors();
       renderActionButtons();
       renderTimeline();
+      renderVillainPicker();
     }
 
     function setHeroPos(pos) {
@@ -922,12 +1165,61 @@
         </div>`).join('');
     }
 
+    function setHandResult(res) {
+      handDraft.result = res;
+      document.querySelectorAll('#resultChips .chip').forEach(btn => {
+        const label = btn.textContent;
+        const match = (res === '' && label === '未入力') || (res && label.startsWith(res));
+        btn.classList.toggle('active', match);
+      });
+    }
+
+    function openResultModal(idx) {
+      editingHandIdx = idx;
+      const h = state.hands[idx];
+      if (!h) return;
+      editResultDraft = h.result || '';
+      vhCardsModal = ['', ''];
+      activeVhTarget = 'modal';
+      vhActiveSlot = 0;
+      document.getElementById('editVillainHandInput').value = h.villainHand || '';
+      setEditResult(editResultDraft);
+      renderVillainPicker();
+      document.getElementById('resultModal').classList.add('open');
+    }
+
+    function closeResultModal() {
+      document.getElementById('resultModal').classList.remove('open');
+    }
+
+    function setEditResult(res) {
+      editResultDraft = res;
+      document.querySelectorAll('#editResultChips .chip').forEach(btn => {
+        const label = btn.textContent;
+        const match = (res === '' && label === '未入力') || (res && label.startsWith(res));
+        btn.classList.toggle('active', match);
+      });
+    }
+
+    function saveEditedResult() {
+      if (editingHandIdx === null || !state.hands[editingHandIdx]) return;
+      state.hands[editingHandIdx].result = editResultDraft;
+      state.hands[editingHandIdx].villainHand = document.getElementById('editVillainHandInput').value.trim();
+      persist();
+      closeResultModal();
+      renderHandList();
+      toast('相手のハンド・勝敗を保存しました');
+    }
+
     function resetHandForm() {
       handDraft = {
         cards: { h0:'', h1:'', f0:'', f1:'', f2:'', t0:'', r0:'' },
-        activeSlot: 'h0', activeSuit: 's', villains: [], street: 'Preflop', actorIdx: 0, actions: []
+        activeSlot: 'h0', activeSuit: 's', villains: [], street: 'Preflop', actorIdx: 0, actions: [], result: ''
       };
       document.getElementById('handNote').value = '';
+      vhCardsTab2 = ['', ''];
+      document.getElementById('villainHandInput').value = '';
+      setHandResult('');
       renderHandRecorder();
     }
 
@@ -951,6 +1243,8 @@
           return `${s}番席(${p.name || '無名'} / ${p.style || '不明'} / ${lv.label})`;
         }),
         actions: [...handDraft.actions],
+        result: handDraft.result || '',
+        villainHand: document.getElementById('villainHandInput').value.trim(),
         note: document.getElementById('handNote').value.trim()
       };
       state.hands.unshift(h);
@@ -1028,13 +1322,21 @@
         if (h.board.turn) boardParts.push(`T:${formatSingleCard(h.board.turn)}`);
         if (h.board.river) boardParts.push(`R:${formatSingleCard(h.board.river)}`);
         const acts = h.actions.map(a => `[${a.street}] ${a.actor}: ${a.act}`).join('<br>');
+        let resBadge = '';
+        if (h.result === 'WIN') resBadge = `<span class="badge" style="background:#065f46;color:#6ee7b7;border-color:#10b981;margin-left:4px;">WIN</span>`;
+        else if (h.result === 'LOSE') resBadge = `<span class="badge" style="background:#7f1d1d;color:#fca5a5;border-color:#ef4444;margin-left:4px;">LOSE</span>`;
+        else if (h.result === 'CHOP') resBadge = `<span class="badge" style="background:#78350f;color:#fcd34d;border-color:#f59e0b;margin-left:4px;">CHOP</span>`;
         return `
           <div class="hand-card">
             <div class="row" style="justify-content:space-between;margin-bottom:4px;">
-              <div><b>${h.heroPos}</b> ${formatCards(h.heroCards)} <span class="badge">${h.effStack}</span></div>
-              <button class="sm danger" onclick="deleteHand(${idx})">削除</button>
+              <div><b>${h.heroPos}</b> ${formatCards(h.heroCards)} <span class="badge">${h.effStack}</span>${resBadge}</div>
+              <div class="row" style="gap:5px;">
+                <button class="sm blue" onclick="openResultModal(${idx})">相手ハンド・勝敗</button>
+                <button class="sm danger" onclick="deleteHand(${idx})">削除</button>
+              </div>
             </div>
             <div class="muted">${h.venue} / ${h.date} ${boardParts.length ? '｜ ' + boardParts.join(' ') : ''}</div>
+            ${h.villainHand ? `<div style="font-size:12.5px;margin-top:4px;color:#f8fafc;"><b>相手ハンド:</b> ${h.villainHand}</div>` : ''}
             ${h.villainSnapshots.length ? `<div style="font-size:12px;margin-top:4px;color:#93c5fd;">相手: ${h.villainSnapshots.join(', ')}</div>` : ''}
             ${acts ? `<div style="font-size:12px;margin-top:6px;line-height:1.5;">${acts}</div>` : ''}
             ${h.note ? `<div style="font-size:12px;margin-top:6px;color:#fcd34d;">メモ: ${h.note}</div>` : ''}
@@ -1054,6 +1356,8 @@
         lines.push(`【${i+1}】${h.venue} / ${h.date}`);
         lines.push(`Hero: ${h.heroPos} (${formatCards(h.heroCards) || '未入力'}) / 有効${h.effStack}`);
         if (h.villainSnapshots.length) lines.push(`相手: ${h.villainSnapshots.join(' / ')}`);
+        if (h.villainHand) lines.push(`相手ハンド: ${h.villainHand}`);
+        if (h.result) lines.push(`結果: ${h.result}`);
         const b = [];
         if (h.board.flop.length) b.push(`Flop ${formatCards(h.board.flop)}`);
         if (h.board.turn) b.push(`Turn ${formatSingleCard(h.board.turn)}`);
