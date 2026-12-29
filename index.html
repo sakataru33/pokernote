@@ -233,12 +233,19 @@
           <button class="sm" onclick="resetHandForm()">クリア</button>
         </div>
         <div class="row" style="margin-bottom:8px;">
-          <div style="flex:1;">
-            <div class="muted" style="margin-bottom:3px;">自分のポジション</div>
-            <select id="heroPos" onchange="refreshActors()">
-              <option>BTN</option><option>CO</option><option>HJ</option><option>LJ</option>
-              <option>UTG</option><option>UTG+1</option><option>SB</option><option>BB</option>
-            </select>
+          <div style="width:100%;">
+            <div class="muted" style="margin-bottom:4px;">自分のポジション</div>
+            <div class="chip-row" id="heroPosChips">
+              <button type="button" class="chip active" onclick="setHeroPos('BTN')">BTN</button>
+              <button type="button" class="chip" onclick="setHeroPos('CO')">CO</button>
+              <button type="button" class="chip" onclick="setHeroPos('HJ')">HJ</button>
+              <button type="button" class="chip" onclick="setHeroPos('LJ')">LJ</button>
+              <button type="button" class="chip" onclick="setHeroPos('UTG')">UTG</button>
+              <button type="button" class="chip" onclick="setHeroPos('UTG+1')">UTG+1</button>
+              <button type="button" class="chip" onclick="setHeroPos('SB')">SB</button>
+              <button type="button" class="chip" onclick="setHeroPos('BB')">BB</button>
+            </div>
+            <input type="hidden" id="heroPos" value="BTN" />
           </div>
           <div style="flex:1;">
             <div class="muted" style="margin-bottom:3px;">有効スタック</div>
@@ -768,6 +775,14 @@
       renderActors();
       renderActionButtons();
       renderTimeline();
+    }
+
+    function setHeroPos(pos) {
+      document.getElementById('heroPos').value = pos;
+      document.querySelectorAll('#heroPosChips .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent === pos);
+      });
+      refreshActors();
     }
 
     function setEffStack(val) {
