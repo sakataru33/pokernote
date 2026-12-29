@@ -195,7 +195,7 @@
 </head>
 <body>
   <header>
-    <div class="brand">♠ PokerNote <span class="badge" id="headerVenue">ルーツ大阪</span></div>
+    <div class="brand">♠ PokerNote <span class="badge" id="headerVenue">UNIVERSE</span></div>
     <button class="sm primary" onclick="switchTab('hand')">＋ ハンド記録</button>
   </header>
 
@@ -368,8 +368,8 @@
 
   <script>
     const VENUES = [
-      'ルーツ大阪', 'ポケット', 'ホワイト', 'GGPL大阪',
-      'Nuts 布施店', 'poker room BUTT 大和八木駅前店', 'KINGS', 'KKUNIVERSE'
+      'UNIVERSE', 'ホワイト', 'GGPL大阪',
+      'Nuts 布施店', 'poker room BUTT 大和八木駅前店', 'KINGS'
     ];
     const STYLES = ['ルースアグレ', 'ルースパッシブ', 'タイトアグレ', 'タイトパッシブ', 'トリッキー', 'コーリングステーション'];
     const LEVELS = [
@@ -382,22 +382,22 @@
     const SUITS = { s: '♠', h: '♥', d: '♦', c: '♣' };
     const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
     const SEAT_POS = [
-      { left: '50%', top: '88%' },  // 1 (bottom center)
-      { left: '16%', top: '76%' },  // 2
-      { left: '6%',  top: '50%' },  // 3
-      { left: '16%', top: '24%' },  // 4
-      { left: '84%', top: '24%' },  // 5
-      { left: '94%', top: '50%' },  // 6
-      { left: '84%', top: '76%' },  // 7
-      { left: '34%', top: '9%' },   // 8
-      { left: '66%', top: '9%' }    // 9
+      { left: '66%', top: '9%' },   // 1番席（ディーラーの右隣）
+      { left: '84%', top: '24%' },  // 2番席
+      { left: '94%', top: '50%' },  // 3番席
+      { left: '84%', top: '76%' },  // 4番席
+      { left: '50%', top: '88%' },  // 5番席（真下）
+      { left: '16%', top: '76%' },  // 6番席
+      { left: '6%',  top: '50%' },  // 7番席
+      { left: '16%', top: '24%' },  // 8番席
+      { left: '34%', top: '9%' }    // 9番席（ディーラーの左隣）
     ];
     const SLOT_KEYS = ['h0','h1','f0','f1','f2','t0','r0'];
     const PREFLOP_ACTIONS = ['Open 2bb','Open 2.5bb','Open 3bb以上','Call','3bet','4bet','All-in','Fold'];
     const POSTFLOP_ACTIONS = ['チェック','ベット 1/3','ベット 1/2','ベット 2/3','ベット ポット','コール','レイズ','All-in','フォールド'];
 
     let state = {
-      venue: 'ルーツ大阪',
+      venue: 'UNIVERSE',
       date: new Date().toISOString().slice(0,10),
       heroSeat: 1,
       seats: {},
@@ -455,7 +455,7 @@
     }
 
     function changeVenue(v) {
-      state.venue = v.trim() || 'ルーツ大阪';
+      state.venue = v.trim() || 'UNIVERSE';
       document.getElementById('headerVenue').textContent = state.venue;
       persist();
     }
@@ -557,7 +557,7 @@
     }
 
     function saveTablePreset() {
-      const name = prompt('保存するテーブル名（例: ルーツ大阪 12/29 トナメ）', `${state.venue} ${state.date}`);
+      const name = prompt('保存するテーブル名（例: UNIVERSE 12/29 トナメ）', `${state.venue} ${state.date}`);
       if (!name) return;
       state.presets.unshift({ id: 'pr_' + Date.now(), name, venue: state.venue, heroSeat: state.heroSeat, seats: JSON.parse(JSON.stringify(state.seats)) });
       persist();
@@ -875,7 +875,7 @@
           if (!imported || typeof imported !== 'object') throw new Error('invalid');
           if (!confirm('現在のデータをバックアップの内容で上書き復元しますか？')) return;
           state = {
-            venue: imported.venue || state.venue || 'ルーツ大阪',
+            venue: imported.venue || state.venue || 'UNIVERSE',
             date: imported.date || state.date || new Date().toISOString().slice(0,10),
             heroSeat: imported.heroSeat || 1,
             seats: imported.seats && typeof imported.seats === 'object' ? imported.seats : {},
