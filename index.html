@@ -108,8 +108,8 @@
       transition: border-color .15s;
     }
     .seat.hero { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16,185,129,.25); }
-    .seat.dragging { opacity: 0.7; z-index: 40; border-color: var(--amber) !important; box-shadow: 0 0 0 3px rgba(245,158,11,.4); transform: translate(-50%, -50%) scale(1.08) !important; }
-    .seat.drop-target { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(16,185,129,.55) !important; background: rgba(16, 185, 129, 0.2) !important; }
+    .seat.swap-selected { border-color: var(--amber) !important; box-shadow: 0 0 0 3px rgba(245,158,11,.5) !important; background: rgba(245, 158, 11, 0.18) !important; }
+    .seat.swap-candidate { border-color: var(--blue) !important; box-shadow: 0 0 0 2px rgba(59,130,246,.35) !important; }
     .seat-num { font-size: 10px; color: var(--muted); font-weight: 700; }
     .seat-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .seat-style { font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -217,6 +217,7 @@
           <div class="row">
             <button class="sm" onclick="saveTablePreset()">💾 今の卓を保存</button>
             <button class="sm" onclick="openPresetModal()">📂 読込</button>
+            <button class="sm" id="swapModeBtn" onclick="toggleSwapMode()">⇄ 席入替</button>
             <button class="sm danger" onclick="clearAllSeats()">🧹 新テーブル</button>
           </div>
         </div>
@@ -225,7 +226,7 @@
       <div class="poker-table" id="pokerTable">
         <div class="dealer-tag">DEALER</div>
       </div>
-      <div class="muted" style="text-align:center;">※ タップで編集 / <strong>長押し＆ドラッグで席の移動・入れ替え</strong></div>
+      <div class="muted" id="tableHint" style="text-align:center;">※ タップで編集 / 上の「⇄ 席入替」で2つの席をタップして入れ替え</div>
     </section>
 
     <!-- TAB 2: HAND RECORDER -->
@@ -597,7 +598,25 @@
       return LEVELS.find(l => l.id === id) || LEVELS[2];
     }
 
-    let dragState = { active: false, fromSeat: null, overSeat: null, timer: null, startX: 0, startY: 0, didDrag: false };
+    let swapMode = false;
+    let swapFromSeat = null;
+
+    function toggleSwapMode() {
+      swapMode = !swapMode;
+      swapFromSeat = null;
+      const btn = document.getElementById('swapModeBtn');
+      const hint = document.getElementById('tableHint');
+      if (btn) {
+        btn.classList.toggle('active', swapMode);
+        btn.textContent = swapMode ? 'キャンセル' : '⇄ 席入替';
+      }
+      if (hint) {
+        hint.innerHTML = swapMode
+          ? '<strong style="color:#fbbf24;">【席入替モード】動かしたい席をタップ → 次に移動先の席をタップ</strong>'
+          : '※ タップで編集 / 上の「⇄ 席入替」で2つの席をタップして入れ替え';
+      }
+      renderTable();
+    }
 
     function swapSeats(from, to) {
       if (!from || !to || from === to) return;
@@ -621,75 +640,39 @@
         const p = state.seats[i] || {};
         const pos = SEAT_POS[i - 1];
         const div = document.createElement('div');
-        div.className = 'seat' + (state.heroSeat === i ? ' hero' : '');
+        let cls = 'seat' + (state.heroSeat === i ? ' hero' : '');
+        if (swapMode) {
+          if (swapFromSeat === i) cls += ' swap-selected';
+          else if (swapFromSeat !== null) cls += ' swap-candidate';
+        }
+        div.className = cls;
         div.dataset.seat = String(i);
         div.style.left = pos.left;
         div.style.top = pos.top;
         div.style.transform = 'translate(-50%, -50%)';
-        div.style.touchAction = 'none';
         const lv = getLevelObj(p.level);
         const dot = p.name || p.style ? `<span class="seat-dot" style="background:${lv.color}"></span>` : '';
         const name = state.heroSeat === i ? '★ Hero (自分)' : (p.name || '空席');
         div.innerHTML = `<div class="seat-num">${i}番席</div><div class="seat-name">${dot}${name}</div><div class="seat-style">${p.style || ''}</div>`;
 
-        div.addEventListener('pointerdown', (e) => {
-          dragState.startX = e.clientX;
-          dragState.startY = e.clientY;
-          dragState.fromSeat = i;
-          dragState.didDrag = false;
-          clearTimeout(dragState.timer);
-          dragState.timer = setTimeout(() => {
-            dragState.active = true;
-            dragState.didDrag = true;
-            div.classList.add('dragging');
-            try { div.setPointerCapture(e.pointerId); } catch (_) {}
-            if (navigator.vibrate) navigator.vibrate(25);
-          }, 240);
-        });
-
-        div.addEventListener('pointermove', (e) => {
-          if (!dragState.active) {
-            if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 10) {
-              clearTimeout(dragState.timer);
-            }
+        div.addEventListener('click', () => {
+          if (!swapMode) {
+            openSeatModal(i);
             return;
           }
-          e.preventDefault();
-          const elUnder = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.classList && el.classList.contains('seat'));
-          const targetSeat = elUnder ? Number(elUnder.dataset.seat) : null;
-          table.querySelectorAll('.seat').forEach(s => s.classList.remove('drop-target'));
-          if (targetSeat && targetSeat !== dragState.fromSeat) {
-            elUnder.classList.add('drop-target');
-            dragState.overSeat = targetSeat;
+          if (swapFromSeat === null) {
+            swapFromSeat = i;
+            toast(`${i}番席を選択しました。移動先の席をタップ`);
+            renderTable();
+          } else if (swapFromSeat === i) {
+            swapFromSeat = null;
+            renderTable();
           } else {
-            dragState.overSeat = null;
+            const from = swapFromSeat;
+            swapFromSeat = null;
+            swapSeats(from, i);
+            toggleSwapMode();
           }
-        });
-
-        const endDrag = () => {
-          clearTimeout(dragState.timer);
-          if (dragState.active) {
-            const from = dragState.fromSeat;
-            const to = dragState.overSeat;
-            dragState.active = false;
-            dragState.fromSeat = null;
-            dragState.overSeat = null;
-            table.querySelectorAll('.seat').forEach(s => s.classList.remove('dragging', 'drop-target'));
-            if (from && to && from !== to) {
-              swapSeats(from, to);
-            }
-          }
-        };
-        div.addEventListener('pointerup', endDrag);
-        div.addEventListener('pointercancel', endDrag);
-
-        div.addEventListener('click', (e) => {
-          if (dragState.didDrag) {
-            e.preventDefault();
-            dragState.didDrag = false;
-            return;
-          }
-          openSeatModal(i);
         });
 
         table.appendChild(div);

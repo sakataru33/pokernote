@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokernote-v12';
+const CACHE_NAME = 'pokernote-v14';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
