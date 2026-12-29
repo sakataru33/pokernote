@@ -3,1201 +3,904 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ポーカー特徴メモ</title>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#0f172a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>PokerNote</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --surface: #111827;
-      --surface-2: #1e293b;
+      --bg: #0b1120;
+      --card: #131c31;
+      --card2: #1e293b;
       --border: #334155;
-      --text: #f1f5f9;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #10b981;
-      --accent-dim: rgba(16, 185, 129, 0.18);
-      --danger: #ef4444;
-      --gold: #f59e0b;
+      --accent-dark: #059669;
       --blue: #3b82f6;
-      --blue-dim: rgba(59, 130, 246, 0.18);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
+      padding-bottom: 84px;
     }
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.94);
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.95);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .header-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .title {
-      font-size: 15px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
-    .title span { color: var(--accent); }
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    button, select, input, textarea {
-      font: inherit;
-      color: inherit;
-    }
-    .btn {
-      background: var(--surface-2);
+    .brand { font-weight: 800; font-size: 16px; letter-spacing: .02em; display: flex; align-items: center; gap: 6px; }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--card2); color: var(--accent); border: 1px solid #065f46; }
+    .container { max-width: 640px; margin: 0 auto; padding: 12px; }
+    .panel {
+      background: var(--card);
       border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn-primary { background: var(--accent); border-color: var(--accent); color: #052e16; }
-    .btn-blue { background: var(--blue-dim); border-color: var(--blue); color: #93c5fd; }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-    .btn-active { background: var(--accent-dim); border-color: var(--accent); color: #6ee7b7; }
-    select.btn { padding: 6px 8px; }
-
-    .segmented {
-      display: inline-flex;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-    .segmented button {
-      border: none;
-      background: transparent;
-      padding: 6px 9px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .segmented button.active {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    main {
-      flex: 1;
+      border-radius: 14px;
       padding: 12px;
-      max-width: 680px;
-      width: 100%;
-      margin: 0 auto;
+      margin-bottom: 12px;
     }
-
-    /* Table View */
-    .table-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 440px;
-      aspect-ratio: 3 / 4;
-      margin: 6px auto 16px;
+    .panel-title {
+      font-size: 13px; font-weight: 700; color: var(--muted);
+      margin: 0 0 8px 0; display: flex; align-items: center; justify-content: space-between;
     }
-    .felt {
-      position: absolute;
-      inset: 14% 12%;
-      border-radius: 999px;
-      background: radial-gradient(circle at 50% 40%, #0f5132 0%, #0a3622 70%, #062819 100%);
-      border: 8px solid #1e293b;
-      box-shadow: inset 0 0 28px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.5);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 16px;
-    }
-    .felt-title { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.75); letter-spacing: 0.08em; }
-    .felt-sub { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; }
-
-    .seat-node {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      width: 98px;
-      background: rgba(15, 23, 42, 0.94);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 6px 5px;
-      text-align: center;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-      transition: transform 0.1s ease;
-    }
-    .seat-node:active { transform: translate(-50%, -50%) scale(0.95); }
-    .seat-node.hero { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,158,11,0.28); }
-    .dealer-node {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      width: 92px;
-      background: #1e293b;
-      border: 2px solid #94a3b8;
-      border-radius: 999px;
-      padding: 6px 8px;
-      text-align: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-      pointer-events: none;
-      z-index: 2;
-    }
-    .dealer-label {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #f8fafc;
-    }
-    .seat-head {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .seat-name {
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-    .seat-meta {
-      font-size: 10px;
-      color: #cbd5e1;
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .hero-badge {
-      display: inline-block;
-      background: var(--gold);
-      color: #111827;
-      font-size: 9px;
-      font-weight: 800;
-      padding: 1px 4px;
-      border-radius: 4px;
-    }
-    .color-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-    }
-
-    /* List View & Saved Roster View */
-    .list-view { display: flex; flex-direction: column; gap: 8px; }
-    .list-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left-width: 5px;
-      border-radius: 12px;
-      padding: 10px 12px;
-      cursor: pointer;
-    }
-    .list-card.hero { border-color: var(--gold); }
-    .list-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .list-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .list-style {
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      white-space: nowrap;
-    }
-    .shop-badge {
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--blue-dim);
-      border: 1px solid rgba(59, 130, 246, 0.5);
-      color: #93c5fd;
-      white-space: nowrap;
-    }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-    .mini-tag {
-      font-size: 10px;
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .list-memo {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 6px;
-      white-space: pre-wrap;
-      line-height: 1.4;
-    }
-
-    /* Search & Filter bar for Roster */
-    .filter-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .filter-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .roster-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--muted);
-      font-size: 13px;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-    }
-
-    /* Bottom toolbar */
-    footer {
-      position: sticky;
-      bottom: 0;
-      background: rgba(15, 23, 42, 0.96);
-      border-top: 1px solid var(--border);
-      padding: 8px 12px;
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    /* Bottom Sheet Modal */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      z-index: 50;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .overlay.open { display: flex; }
-    .sheet {
-      width: 100%;
-      max-width: 640px;
-      max-height: 90dvh;
-      background: #0f172a;
-      border-top: 1px solid var(--border);
-      border-radius: 18px 18px 0 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .sheet-header {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .sheet-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .sheet-body {
-      padding: 12px 14px 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .field-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 6px;
-      display: block;
-    }
-    .input, .textarea {
-      width: 100%;
-      background: var(--surface);
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], input[type="date"], select, textarea {
+      background: var(--bg);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 11px;
+      padding: 9px 10px;
       font-size: 14px;
-      outline: none;
+      width: 100%;
     }
-    .input:focus, .textarea:focus { border-color: var(--accent); }
-    .textarea { min-height: 72px; resize: vertical; line-height: 1.45; }
-    .row-2 { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
-    .color-grid { display: flex; gap: 8px; flex-wrap: wrap; }
-    .color-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      border: 2px solid var(--border);
-      color: #e2e8f0;
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .color-btn .swatch {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .color-btn.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); color: #fff; }
-    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip {
-      background: var(--surface);
+    textarea { min-height: 62px; resize: vertical; }
+    button {
       border: 1px solid var(--border);
-      color: #cbd5e1;
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 12px;
+      background: var(--card2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .chip.active {
-      background: var(--accent-dim);
-      border-color: var(--accent);
-      color: #6ee7b7;
-      font-weight: 600;
-    }
-    .chip.shop-chip.active {
-      background: var(--blue-dim);
-      border-color: var(--blue);
-      color: #93c5fd;
-    }
-    .sheet-actions {
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent); color: #052e16; border-color: var(--accent-dark); }
+    button.blue { background: var(--blue); color: #fff; border-color: #2563eb; }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: #991b1b; }
+    button.sm { padding: 6px 9px; font-size: 12px; border-radius: 8px; }
+    button.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+
+    /* Table View */
+    .poker-table {
+      position: relative;
+      background: radial-gradient(ellipse at center, #0f3d2e 0%, #09241b 70%, #071913 100%);
+      border: 6px solid #1e293b;
+      border-radius: 999px;
+      height: 360px;
+      margin: 10px auto;
       display: flex;
-      gap: 8px;
       align-items: center;
-      flex-wrap: wrap;
-      padding-top: 8px;
+      justify-content: center;
+    }
+    .dealer-tag {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      background: #e2e8f0; color: #0f172a; font-weight: 800; font-size: 11px;
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .seat {
+      position: absolute;
+      width: 90px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+    .seat.hero { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16,185,129,.25); }
+    .seat-num { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .seat-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-style { font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 3px; vertical-align: middle; }
+
+    /* Card Picker */
+    .card-slots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .slot-group { display: flex; align-items: center; gap: 3px; background: var(--bg); padding: 4px 6px; border-radius: 9px; border: 1px solid var(--border); }
+    .slot-label { font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px; }
+    .card-slot {
+      width: 34px; height: 42px;
+      border-radius: 6px;
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .card-slot.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16,185,129,.3); }
+    .card-slot.filled { background: #f8fafc; color: #0f172a; }
+    .card-slot.red { color: #dc2626; }
+    .suit-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
+    .rank-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .picker-btn { padding: 8px 0; font-size: 14px; font-weight: 800; text-align: center; }
+    .picker-btn.red-suit { color: #f87171; }
+    .picker-btn.disabled { opacity: 0.25; pointer-events: none; }
+
+    /* Stack / Action Chips */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .chip.villain-active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    .street-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+    .timeline { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .tl-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 6px 9px; font-size: 12.5px;
+    }
+    .tl-street { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: var(--card2); color: var(--amber); margin-right: 4px; }
+    .tl-actor { font-weight: 700; color: #93c5fd; }
+    .tl-actor.hero { color: var(--accent); }
+
+    /* Bottom Nav */
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(15, 23, 42, 0.97);
       border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      gap: 6px;
+    }
+    nav.bottom button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 4px; font-size: 12px; font-weight: 700; border-radius: 10px;
+    }
+    nav.bottom button.active { background: var(--card2); color: var(--accent); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.68); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+      background: var(--card); border-top-left-radius: 18px; border-top-right-radius: 18px;
+      border-top: 1px solid var(--border); padding: 14px;
+    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hand-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; margin-bottom: 8px;
     }
     .toast {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #10b981;
-      color: #052e16;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 999px;
-      z-index: 120;
-      display: none;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-    }
-    .toast.show { display: block; }
-    .badge-count {
-      font-size: 10px;
-      background: rgba(16, 185, 129, 0.22);
-      color: #6ee7b7;
-      padding: 1px 5px;
-      border-radius: 999px;
-      margin-left: 2px;
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #052e16; font-weight: 800; font-size: 12px;
+      padding: 7px 14px; border-radius: 999px; z-index: 90; display: none;
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="header-top">
-      <div class="title"><span>♠</span> ポーカーメモ</div>
-      <div class="controls">
-        <div class="segmented" role="tablist">
-          <button id="viewTableBtn" class="active" onclick="setView('table')">円卓</button>
-          <button id="viewListBtn" onclick="setView('list')">リスト</button>
-          <button id="viewRosterBtn" onclick="setView('roster')">名簿<span id="rosterCountBadge" class="badge-count">0</span></button>
-        </div>
-        <select id="seatCountSelect" class="btn" onchange="changeSeatCount(this.value)">
-          <option value="6">6-max</option>
-          <option value="8">8-max</option>
-          <option value="9" selected>9-max</option>
-        </select>
-      </div>
-    </div>
+    <div class="brand">♠ PokerNote <span class="badge" id="headerVenue">ルーツ大阪</span></div>
+    <button class="sm primary" onclick="switchTab('hand')">＋ ハンド記録</button>
   </header>
 
-  <main>
-    <div id="tableView" class="table-wrap"></div>
-    <div id="listView" class="list-view" style="display:none;"></div>
-    <div id="rosterView" style="display:none;">
-      <div class="filter-box">
-        <input id="rosterSearch" class="input" placeholder="名前・特徴・タグ・メモで検索..." oninput="renderRoster()">
-        <div class="filter-row">
-          <select id="filterShop" class="btn" onchange="renderRoster()">
-            <option value="">すべての店</option>
-          </select>
-          <select id="filterStyle" class="btn" onchange="renderRoster()">
-            <option value="">すべてのスタイル</option>
-          </select>
+  <div id="toast" class="toast">保存しました</div>
+
+  <main class="container">
+    <!-- TAB 1: TABLE -->
+    <section id="tab-table">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <input type="text" id="venueSearch" list="venueList" placeholder="店舗を検索・選択..." style="flex:1;" onchange="changeVenue(this.value)" />
+          <datalist id="venueList"></datalist>
+          <input type="date" id="sessionDate" style="width:140px;" onchange="saveSessionMeta()" />
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="muted">テーブルを保存・読込（リスト管理）</div>
+          <div class="row">
+            <button class="sm" onclick="saveTablePreset()">💾 今の卓を保存</button>
+            <button class="sm" onclick="openPresetModal()">📂 読込</button>
+          </div>
         </div>
       </div>
-      <div id="rosterList" class="list-view"></div>
-    </div>
+
+      <div class="poker-table" id="pokerTable">
+        <div class="dealer-tag">DEALER</div>
+      </div>
+      <div class="muted" style="text-align:center;">※ 席をタップしてメモ編集 / 自分の席(Hero)設定 / その相手でハンド記録</div>
+    </section>
+
+    <!-- TAB 2: HAND RECORDER -->
+    <section id="tab-hand" class="hidden">
+      <div class="panel">
+        <div class="panel-title">
+          <span>① 基本情報 & 参加相手（先に選ぶとアクションが楽です）</span>
+          <button class="sm" onclick="resetHandForm()">クリア</button>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div style="flex:1;">
+            <div class="muted" style="margin-bottom:3px;">自分のポジション</div>
+            <select id="heroPos" onchange="refreshActors()">
+              <option>BTN</option><option>CO</option><option>HJ</option><option>LJ</option>
+              <option>UTG</option><option>UTG+1</option><option>SB</option><option>BB</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <div class="muted" style="margin-bottom:3px;">有効スタック</div>
+            <input type="text" id="effStack" value="20bb" placeholder="例: 20bb" />
+          </div>
+        </div>
+        <div class="chip-row" style="margin-bottom:10px;" id="stackQuickRow">
+          <button type="button" class="chip" onclick="setEffStack('10bb以下')">10bb以下</button>
+          <button type="button" class="chip" onclick="setEffStack('15bb')">15bb</button>
+          <button type="button" class="chip active" onclick="setEffStack('20bb')">20bb</button>
+          <button type="button" class="chip" onclick="setEffStack('30bb')">30bb</button>
+          <button type="button" class="chip" onclick="setEffStack('50bb')">50bb</button>
+          <button type="button" class="chip" onclick="setEffStack('100bb+')">100bb+</button>
+        </div>
+        <div class="muted" style="margin-bottom:4px;">関わる相手（複数選択OK・同卓メモが自動で紐づきます）</div>
+        <div class="chip-row" id="villainChips"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>② カード入力（スート → ランクで自動送り）</span>
+          <button class="sm" onclick="clearSelectedCard()">1枚消す</button>
+        </div>
+        <div class="card-slots" id="cardSlots"></div>
+        <div class="suit-row" id="suitButtons">
+          <button type="button" class="picker-btn" onclick="selectSuit('s')">♠</button>
+          <button type="button" class="picker-btn red-suit" onclick="selectSuit('h')">♥</button>
+          <button type="button" class="picker-btn red-suit" onclick="selectSuit('d')">♦</button>
+          <button type="button" class="picker-btn" onclick="selectSuit('c')">♣</button>
+        </div>
+        <div class="rank-grid" id="rankButtons"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>③ アクション（縦タイムライン）</span>
+          <button class="sm danger" onclick="clearActions()">全消去</button>
+        </div>
+        <div class="street-tabs" id="streetTabs">
+          <button type="button" class="sm active" onclick="setStreet('Preflop')">Preflop</button>
+          <button type="button" class="sm" onclick="setStreet('Flop')">Flop</button>
+          <button type="button" class="sm" onclick="setStreet('Turn')">Turn</button>
+          <button type="button" class="sm" onclick="setStreet('River')">River</button>
+        </div>
+        <div class="muted" style="margin-bottom:4px;">誰のアクション？</div>
+        <div class="chip-row" id="actorChips" style="margin-bottom:8px;"></div>
+        <div class="chip-row" id="actionButtons"></div>
+        <div class="timeline" id="actionTimeline"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>④ メモ（任意）</span></div>
+        <textarea id="handNote" placeholder="例: ターンで止まるべきだった？相手は降りにくそうだった"></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="primary" style="flex:1; padding:12px;" onclick="saveHand()">このハンドを保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVED HANDS & AI EXPORT -->
+    <section id="tab-list" class="hidden">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div style="font-weight:800; font-size:15px;">保存済みハンド (<span id="handCount">0</span>件)</div>
+            <div class="muted">相手情報も自動で合体してコピーされます</div>
+          </div>
+          <button class="primary" onclick="copyAllHandsForAI()">📋 今日の分をAI用に一括コピー</button>
+        </div>
+      </div>
+            <div class="panel">
+        <div class="panel-title"><span>データ管理・機種変更バックアップ（JSON）</span></div>
+        <div class="row" style="gap:8px;">
+          <button type="button" class="sm blue" style="flex:1;" onclick="exportBackupJSON()">💾 バックアップ保存</button>
+          <button type="button" class="sm" style="flex:1;" onclick="triggerImportBackup()">📂 バックアップ読込</button>
+          <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)" />
+        </div>
+        <div class="muted" style="margin-top:6px;">※ 相手メモ・ハンド履歴・保存テーブルをまるごと保存・復元できます</div>
+      </div>
+      <div id="handList"></div>
+    </section>
   </main>
 
-  <footer>
-    <button class="btn" onclick="copyAllMemos()">全メモコピー</button>
-    <button class="btn" onclick="exportJSON()">JSON出力</button>
-    <button class="btn" onclick="document.getElementById('importFile').click()">JSON読込</button>
-    <input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
-    <button class="btn btn-danger" onclick="clearAll()">全員クリア</button>
-  </footer>
-
-  <!-- Seat Editor Bottom Sheet -->
-  <div id="editorOverlay" class="overlay" onclick="if(event.target===this) closeEditor()">
-    <div class="sheet">
-      <div class="sheet-header">
-        <div class="sheet-title">
-          <span id="editorSeatLabel">Seat 1</span>
-          <button id="heroToggleBtn" class="btn" onclick="toggleHero()">☆ HEROにする</button>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-blue" onclick="openPickerForSeat(editingSeat)">名簿から呼出</button>
-          <button class="btn" onclick="closeEditor()">閉じる</button>
-        </div>
+  <!-- SEAT MODAL -->
+  <div class="modal-bg" id="seatModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span id="seatModalTitle">席の編集</span>
+        <button class="sm" onclick="closeSeatModal()">閉じる</button>
       </div>
-      <div class="sheet-body">
-        <div class="row-2">
-          <div>
-            <label class="field-label">呼び名 / 服装・特徴</label>
-            <input id="playerName" class="input" placeholder="例: 黒パーカー、眼鏡、〇〇さん" oninput="saveField()">
-          </div>
-          <div>
-            <label class="field-label">VPIP簡易メモ</label>
-            <input id="playerVpip" class="input" placeholder="例: 40% / 高" oninput="saveField()">
-          </div>
-        </div>
-
-        <div>
-          <label class="field-label">ポーカーの店（検索用タグ）</label>
-          <input id="playerShop" class="input" placeholder="店名を入力または下のボタンから選択" oninput="saveField()" style="margin-bottom:6px;">
-          <div id="shopChips" class="chip-group"></div>
-        </div>
-
-        <div>
-          <label class="field-label">相手レベル（カラーラベル）</label>
-          <div id="colorGrid" class="color-grid"></div>
-        </div>
-
-        <div>
-          <label class="field-label">プレイスタイル</label>
-          <div id="styleChips" class="chip-group"></div>
-        </div>
-
-        <div>
-          <label class="field-label">プリフロップ</label>
-          <div id="preflopChips" class="chip-group"></div>
-        </div>
-
-        <div>
-          <label class="field-label">ポストフロップ</label>
-          <div id="postflopChips" class="chip-group"></div>
-        </div>
-
-        <div>
-          <label class="field-label">テル・その他</label>
-          <div id="tellChips" class="chip-group"></div>
-        </div>
-
-        <div>
-          <label class="field-label">自由記述メモ</label>
-          <textarea id="playerMemo" class="textarea" placeholder="例: AToでEPオープン、CB打たずチェックコール多い" oninput="saveField()"></textarea>
-        </div>
-
-        <div class="sheet-actions">
-          <button class="btn btn-primary" onclick="saveCurrentToRoster()">名簿に保存 / 更新</button>
-          <select id="moveTarget" class="btn"></select>
-          <button class="btn" onclick="swapSeat()">入替</button>
-          <button class="btn btn-danger" style="margin-left:auto;" onclick="deleteCurrentSeat()">削除</button>
-        </div>
+      <div class="row" style="margin-bottom:8px;">
+        <button class="sm blue" style="flex:1;" onclick="setHeroSeat()">★ 自分の席(Hero)にする</button>
+        <button class="sm primary" style="flex:1;" onclick="startHandWithSeat()">＋ この相手でハンド記録</button>
       </div>
+      <div class="muted" style="margin-bottom:3px;">名前 / 特徴</div>
+      <input type="text" id="pName" placeholder="例: 黒パーカー男性" style="margin-bottom:8px;" />
+      <div class="muted" style="margin-bottom:4px;">プレイスタイル</div>
+      <div class="chip-row" id="styleChips" style="margin-bottom:8px;"></div>
+      <div class="muted" style="margin-bottom:4px;">レベル（色ラベル）</div>
+      <div class="chip-row" id="levelChips" style="margin-bottom:8px;"></div>
+      <div class="muted" style="margin-bottom:3px;">メモ</div>
+      <textarea id="pMemo" placeholder="例: 3betが広い、リバーで降りがち"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button class="primary" style="flex:1;" onclick="saveSeatPlayer()">保存</button>
+        <button class="danger" onclick="clearSeatPlayer()">空席にする</button>
+      </div>
+      <div id="playerRelatedHands" style="margin-top:12px;"></div>
     </div>
   </div>
 
-  <!-- Roster Picker Modal -->
-  <div id="pickerOverlay" class="overlay" onclick="if(event.target===this) closePicker()">
-    <div class="sheet">
-      <div class="sheet-header">
-        <div class="sheet-title" id="pickerTitle">名簿から呼び出す</div>
-        <button class="btn" onclick="closePicker()">閉じる</button>
+  <!-- PRESET MODAL -->
+  <div class="modal-bg" id="presetModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span>保存したテーブル一覧</span>
+        <button class="sm" onclick="closePresetModal()">閉じる</button>
       </div>
-      <div class="sheet-body">
-        <div class="filter-row">
-          <input id="pickerSearch" class="input" placeholder="名前・タグで検索..." oninput="renderPicker()">
-          <select id="pickerShop" class="btn" onchange="renderPicker()">
-            <option value="">すべての店</option>
-          </select>
-        </div>
-        <div id="pickerList" class="list-view"></div>
-      </div>
+      <div id="presetList"></div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <nav class="bottom">
+    <button id="nav-table" class="active" onclick="switchTab('table')">🪑 テーブル</button>
+    <button id="nav-hand" onclick="switchTab('hand')">🃏 ハンド記録</button>
+    <button id="nav-list" onclick="switchTab('list')">📋 履歴・AI</button>
+  </nav>
 
   <script>
-    const STORAGE_KEY = 'poker_tournament_memo_v1';
-    const DEFAULT_SHOPS = [
-      'GGPL大阪',
-      'Nuts 布施店',
-      'BUTT 大和八木駅前店',
-      'KINGS',
-      'KKUNIVERSE',
-      'ホワイト'
+    const VENUES = [
+      'ルーツ大阪', 'ポケット', 'ホワイト', 'GGPL大阪',
+      'Nuts 布施店', 'poker room BUTT 大和八木駅前店', 'KINGS', 'KKUNIVERSE'
     ];
-    const COLORS = [
-      { id: 'none', hex: '#334155', label: '未設定' },
-      { id: 'green', hex: '#10b981', label: 'フィッシュ' },
-      { id: 'blue', hex: '#3b82f6', label: '初心者' },
-      { id: 'yellow', hex: '#eab308', label: '普通' },
-      { id: 'orange', hex: '#f97316', label: '中級者' },
-      { id: 'red', hex: '#ef4444', label: '上手い / レグ' },
-      { id: 'purple', hex: '#a855f7', label: '要注意 / 上級' }
+    const STYLES = ['ルースアグレ', 'ルースパッシブ', 'タイトアグレ', 'タイトパッシブ', 'トリッキー', 'コーリングステーション'];
+    const LEVELS = [
+      { id: 'fish', label: 'フィッシュ', color: '#22c55e' },
+      { id: 'rec', label: 'レクリエーショナル', color: '#3b82f6' },
+      { id: 'std', label: '普通', color: '#94a3b8' },
+      { id: 'good', label: '上手い', color: '#f59e0b' },
+      { id: 'pro', label: '激強/プロ級', color: '#ef4444' }
     ];
-    const STYLES = ['ルースアグレ', 'ルースパッシブ', 'タイトアグレ', 'タイトパッシブ', 'コーリングステーション'];
-    const TAGS = {
-      preflop: ['リンプ多め', 'リンプ→コール', 'オープン広め', 'オープンタイト', '3bet少ない', '3bet多め', 'BBよく守る', 'BB降りやすい', 'ショートでよく押す', 'サイズで強さ出る'],
-      postflop: ['CB打ちすぎ', 'CB打たない', 'ターンで諦める', 'ドンクベット多い', 'チェックレイズ有', 'コール寄り', '降ろしに弱め', 'リバー大きいと強い', 'ブラフ多い', 'バリュー厚め'],
-      tell: ['長考=強い', '長考=弱い', '即コール=ドロー', '即ベット=強', 'スタック触る', 'おしゃべり', 'ティルト気味', '疲れ見える']
+    const SUITS = { s: '♠', h: '♥', d: '♦', c: '♣' };
+    const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+    const SEAT_POS = [
+      { left: '50%', top: '88%' },  // 1 (bottom center)
+      { left: '16%', top: '76%' },  // 2
+      { left: '6%',  top: '50%' },  // 3
+      { left: '16%', top: '24%' },  // 4
+      { left: '84%', top: '24%' },  // 5
+      { left: '94%', top: '50%' },  // 6
+      { left: '84%', top: '76%' },  // 7
+      { left: '34%', top: '9%' },   // 8
+      { left: '66%', top: '9%' }    // 9
+    ];
+    const SLOT_KEYS = ['h0','h1','f0','f1','f2','t0','r0'];
+    const PREFLOP_ACTIONS = ['Open 2bb','Open 2.5bb','Open 3bb以上','Call','3bet','4bet','All-in','Fold'];
+    const POSTFLOP_ACTIONS = ['チェック','ベット 1/3','ベット 1/2','ベット 2/3','ベット ポット','コール','レイズ','All-in','フォールド'];
+
+    let state = {
+      venue: 'ルーツ大阪',
+      date: new Date().toISOString().slice(0,10),
+      heroSeat: 1,
+      seats: {},
+      hands: [],
+      presets: []
     };
 
-    function emptySeat() {
-      return { name: '', vpip: '', shop: '', color: 'none', style: '', tags: [], memo: '', rosterId: null };
-    }
-
-    let state = loadState();
-    let currentView = 'table';
     let editingSeat = null;
-    let pickerTargetSeat = null;
+    let draftStyle = '';
+    let draftLevel = 'std';
+
+    // Hand draft state
+    let handDraft = {
+      cards: { h0:'', h1:'', f0:'', f1:'', f2:'', t0:'', r0:'' },
+      activeSlot: 'h0',
+      activeSuit: 's',
+      villains: [],
+      street: 'Preflop',
+      actorIdx: 0,
+      actions: []
+    };
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.seats) {
-            if (!Array.isArray(parsed.roster)) parsed.roster = [];
-            for (let i = 1; i <= 9; i++) {
-              parsed.seats[i] = Object.assign(emptySeat(), parsed.seats[i] || {});
-            }
-            return parsed;
-          }
-        }
+        const raw = localStorage.getItem('pokernote_v2');
+        if (raw) state = Object.assign(state, JSON.parse(raw));
       } catch (e) {}
-      const seats = {};
-      for (let i = 1; i <= 9; i++) seats[i] = emptySeat();
-      return { seatCount: 9, heroSeat: 1, seats, roster: [] };
+      if (!state.date) state.date = new Date().toISOString().slice(0,10);
+      document.getElementById('venueList').innerHTML = VENUES.map(v => `<option value="${v}">`).join('');
+      document.getElementById('venueSearch').value = state.venue;
+      document.getElementById('headerVenue').textContent = state.venue;
+      document.getElementById('sessionDate').value = state.date;
     }
 
     function persist() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateRosterBadge();
-    }
-
-    function updateRosterBadge() {
-      const el = document.getElementById('rosterCountBadge');
-      if (el) el.textContent = String((state.roster || []).length);
+      localStorage.setItem('pokernote_v2', JSON.stringify(state));
     }
 
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.style.display = 'none', 1800);
     }
 
-    function colorHex(id) {
-      return (COLORS.find(c => c.id === id) || COLORS[0]).hex;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    function getAllShops() {
-      const set = new Set(DEFAULT_SHOPS);
-      (state.roster || []).forEach(p => { if (p.shop) set.add(p.shop); });
-      Object.values(state.seats || {}).forEach(s => { if (s && s.shop) set.add(s.shop); });
-      return Array.from(set);
-    }
-
-    function populateFilterSelects() {
-      const shops = getAllShops();
-      ['filterShop', 'pickerShop'].forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = '<option value="">すべての店</option>' + shops.map(sh => `<option value="${escapeHtml(sh)}">${escapeHtml(sh)}</option>`).join('');
-        sel.value = prev;
+    function switchTab(tab) {
+      ['table','hand','list'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
       });
-      const styleSel = document.getElementById('filterStyle');
-      if (styleSel) {
-        const prev = styleSel.value;
-        styleSel.innerHTML = '<option value="">すべてのスタイル</option>' + STYLES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
-        styleSel.value = prev;
-      }
+      if (tab === 'table') renderTable();
+      if (tab === 'hand') renderHandRecorder();
+      if (tab === 'list') renderHandList();
     }
 
-    function setView(v) {
-      currentView = v;
-      document.getElementById('viewTableBtn').classList.toggle('active', v === 'table');
-      document.getElementById('viewListBtn').classList.toggle('active', v === 'list');
-      document.getElementById('viewRosterBtn').classList.toggle('active', v === 'roster');
-      document.getElementById('tableView').style.display = v === 'table' ? 'block' : 'none';
-      document.getElementById('listView').style.display = v === 'list' ? 'flex' : 'none';
-      document.getElementById('rosterView').style.display = v === 'roster' ? 'block' : 'none';
-      document.getElementById('seatCountSelect').style.display = v === 'roster' ? 'none' : 'inline-block';
-      render();
-    }
-
-    function changeSeatCount(n) {
-      state.seatCount = parseInt(n, 10);
-      for (let i = 1; i <= state.seatCount; i++) {
-        if (!state.seats[i]) state.seats[i] = emptySeat();
-      }
-      if (state.heroSeat > state.seatCount) state.heroSeat = 1;
+    function changeVenue(v) {
+      state.venue = v.trim() || 'ルーツ大阪';
+      document.getElementById('headerVenue').textContent = state.venue;
       persist();
-      render();
     }
 
-    function getSeatPosition(index, total) {
-      // Top center (-Math.PI / 2) is reserved for DEALER; seats S1..Sn go clockwise from DEALER's left
-      const angle = (-Math.PI / 2) + (2 * Math.PI * index / (total + 1));
-      const rx = 40;
-      const ry = 41;
-      return {
-        x: 50 + rx * Math.cos(angle),
-        y: 50 + ry * Math.sin(angle)
-      };
+    function saveSessionMeta() {
+      state.date = document.getElementById('sessionDate').value || state.date;
+      persist();
     }
 
-    function render() {
-      updateRosterBadge();
-      document.getElementById('seatCountSelect').value = String(state.seatCount);
-      if (currentView === 'table') renderTable();
-      else if (currentView === 'list') renderList();
-      else {
-        populateFilterSelects();
-        renderRoster();
-      }
+    function getLevelObj(id) {
+      return LEVELS.find(l => l.id === id) || LEVELS[2];
     }
 
     function renderTable() {
-      const wrap = document.getElementById('tableView');
-      let html = `
-        <div class="felt">
-          <div class="felt-title">${state.seatCount}-MAX TABLE</div>
-          <div class="felt-sub">席をタップしてメモ / 名簿呼出</div>
-        </div>
-        <div class="dealer-node" style="left:50%;top:9%;">
-          <div class="dealer-label">DEALER</div>
-        </div>
-      `;
-      for (let i = 1; i <= state.seatCount; i++) {
-        const s = state.seats[i] || emptySeat();
-        const pos = getSeatPosition(i, state.seatCount);
-        const isHero = state.heroSeat === i;
-        const hex = colorHex(s.color);
-        const borderStyle = s.color !== 'none' && !isHero ? `border-color:${hex};` : '';
-        const nameText = s.name || (isHero ? 'HERO' : '空 / 未入力');
-        const subText = [s.style, s.vpip ? `V:${s.vpip}` : '', s.shop ? s.shop : (s.tags.length ? `${s.tags.length}タグ` : '')].filter(Boolean).join(' · ');
-        html += `
-          <div class="seat-node ${isHero ? 'hero' : ''}" style="left:${pos.x}%;top:${pos.y}%;${borderStyle}" onclick="openEditor(${i})">
-            <div class="seat-head">
-              ${s.color !== 'none' ? `<span class="color-dot" style="background:${hex}"></span>` : ''}
-              <span>S${i}</span>
-              ${isHero ? `<span class="hero-badge">HERO</span>` : ''}
-            </div>
-            <div class="seat-name" style="color:${s.name || isHero ? '#f8fafc' : '#64748b'}">${escapeHtml(nameText)}</div>
-            ${subText ? `<div class="seat-meta">${escapeHtml(subText)}</div>` : ''}
-          </div>
-        `;
+      const table = document.getElementById('pokerTable');
+      table.querySelectorAll('.seat').forEach(el => el.remove());
+      for (let i = 1; i <= 9; i++) {
+        const p = state.seats[i] || {};
+        const pos = SEAT_POS[i - 1];
+        const div = document.createElement('div');
+        div.className = 'seat' + (state.heroSeat === i ? ' hero' : '');
+        div.style.left = pos.left;
+        div.style.top = pos.top;
+        div.style.transform = 'translate(-50%, -50%)';
+        const lv = getLevelObj(p.level);
+        const dot = p.name || p.style ? `<span class="seat-dot" style="background:${lv.color}"></span>` : '';
+        const name = state.heroSeat === i ? '★ Hero (自分)' : (p.name || '空席');
+        div.innerHTML = `<div class="seat-num">${i}番席</div><div class="seat-name">${dot}${name}</div><div class="seat-style">${p.style || ''}</div>`;
+        div.onclick = () => openSeatModal(i);
+        table.appendChild(div);
       }
-      wrap.innerHTML = html;
     }
 
-    function renderList() {
-      const wrap = document.getElementById('listView');
-      let html = '';
-      for (let i = 1; i <= state.seatCount; i++) {
-        const s = state.seats[i] || emptySeat();
-        const isHero = state.heroSeat === i;
-        const hex = colorHex(s.color);
-        html += `
-          <div class="list-card ${isHero ? 'hero' : ''}" style="border-left-color:${hex}" onclick="openEditor(${i})">
-            <div class="list-card-top">
-              <div class="list-title">
-                <span style="color:var(--muted);font-size:12px;">S${i}</span>
-                ${isHero ? `<span class="hero-badge">HERO</span>` : ''}
-                <span>${escapeHtml(s.name || '未入力')}</span>
-                ${s.shop ? `<span class="shop-badge">${escapeHtml(s.shop)}</span>` : ''}
-              </div>
-              <div style="display:flex;gap:4px;align-items:center;">
-                ${s.vpip ? `<span class="list-style">VPIP ${escapeHtml(s.vpip)}</span>` : ''}
-                ${s.style ? `<span class="list-style">${escapeHtml(s.style)}</span>` : ''}
-              </div>
-            </div>
-            ${s.tags.length ? `<div class="tag-row">${s.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-            ${s.memo ? `<div class="list-memo">${escapeHtml(s.memo)}</div>` : ''}
-          </div>
-        `;
-      }
-      wrap.innerHTML = html;
-    }
-
-    function filterRosterItems(query, shopFilter, styleFilter) {
-      const q = (query || '').trim().toLowerCase();
-      return (state.roster || []).filter(p => {
-        if (shopFilter && p.shop !== shopFilter) return false;
-        if (styleFilter && p.style !== styleFilter) return false;
-        if (!q) return true;
-        const hay = [p.name, p.shop, p.style, p.vpip, (p.tags || []).join(' '), p.memo].join(' ').toLowerCase();
-        return hay.includes(q);
-      }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    }
-
-    function renderRoster() {
-      const wrap = document.getElementById('rosterList');
-      const q = document.getElementById('rosterSearch').value;
-      const sh = document.getElementById('filterShop').value;
-      const st = document.getElementById('filterStyle').value;
-      const items = filterRosterItems(q, sh, st);
-
-      if (!items.length) {
-        wrap.innerHTML = `<div class="empty-state">${(state.roster || []).length === 0 ? 'まだ名簿に登録されていません。<br>各席の編集画面から「名簿に保存 / 更新」を押すとここに追加されます。' : '条件に一致するプレイヤーが見つかりません。'}</div>`;
-        return;
-      }
-
-      wrap.innerHTML = items.map(p => {
-        const hex = colorHex(p.color);
-        const seatOptions = Array.from({ length: state.seatCount }, (_, idx) => {
-          const sn = idx + 1;
-          return `<option value="${sn}">S${sn}へ</option>`;
-        }).join('');
-        return `
-          <div class="list-card" style="border-left-color:${hex};cursor:default;">
-            <div class="list-card-top">
-              <div class="list-title">
-                <span>${escapeHtml(p.name || '名前なし')}</span>
-                ${p.shop ? `<span class="shop-badge">${escapeHtml(p.shop)}</span>` : ''}
-              </div>
-              <div style="display:flex;gap:4px;align-items:center;">
-                ${p.vpip ? `<span class="list-style">VPIP ${escapeHtml(p.vpip)}</span>` : ''}
-                ${p.style ? `<span class="list-style">${escapeHtml(p.style)}</span>` : ''}
-              </div>
-            </div>
-            ${p.tags && p.tags.length ? `<div class="tag-row">${p.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-            ${p.memo ? `<div class="list-memo">${escapeHtml(p.memo)}</div>` : ''}
-            <div class="roster-actions">
-              <select id="loadSeat_${escapeHtml(p.id)}" class="btn">${seatOptions}</select>
-              <button class="btn btn-blue" onclick="loadRosterToSelectedSeat('${escapeHtml(p.id)}')">席に呼出</button>
-              <button class="btn btn-danger" style="margin-left:auto;" onclick="deleteRosterItem('${escapeHtml(p.id)}')">削除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function loadRosterToSelectedSeat(rosterId) {
-      const sel = document.getElementById('loadSeat_' + rosterId);
-      const seatNum = parseInt(sel.value, 10);
-      applyRosterToSeat(rosterId, seatNum);
-      setView('table');
-    }
-
-    function applyRosterToSeat(rosterId, seatNum) {
-      const p = (state.roster || []).find(item => item.id === rosterId);
-      if (!p || !seatNum) return;
-      state.seats[seatNum] = {
-        name: p.name || '',
-        vpip: p.vpip || '',
-        shop: p.shop || '',
-        color: p.color || 'none',
-        style: p.style || '',
-        tags: Array.isArray(p.tags) ? [...p.tags] : [],
-        memo: p.memo || '',
-        rosterId: p.id
-      };
-      persist();
-      toast(`「${p.name || 'プレイヤー'}」を Seat ${seatNum} に呼び出しました`);
-      if (editingSeat === seatNum) openEditor(seatNum);
-      render();
-    }
-
-    function deleteRosterItem(rosterId) {
-      const p = (state.roster || []).find(item => item.id === rosterId);
-      if (!confirm(`名簿から「${(p && p.name) || 'このプレイヤー'}」を削除しますか？`)) return;
-      state.roster = (state.roster || []).filter(item => item.id !== rosterId);
-      Object.values(state.seats).forEach(s => { if (s.rosterId === rosterId) s.rosterId = null; });
-      persist();
-      populateFilterSelects();
-      renderRoster();
-      toast('名簿から削除しました');
-    }
-
-    function saveCurrentToRoster() {
-      if (!editingSeat) return;
-      const s = state.seats[editingSeat];
-      if (!s.name.trim()) {
-        alert('名簿に保存するには、呼び名 / 特徴を入力してください。');
-        return;
-      }
-      if (!Array.isArray(state.roster)) state.roster = [];
-      let existing = s.rosterId ? state.roster.find(p => p.id === s.rosterId) : null;
-      if (!existing) {
-        existing = state.roster.find(p => p.name === s.name.trim() && (p.shop || '') === (s.shop || ''));
-      }
-      if (existing) {
-        existing.name = s.name.trim();
-        existing.vpip = s.vpip;
-        existing.shop = s.shop.trim();
-        existing.color = s.color;
-        existing.style = s.style;
-        existing.tags = [...s.tags];
-        existing.memo = s.memo;
-        existing.updatedAt = Date.now();
-        s.rosterId = existing.id;
-        toast(`名簿の「${existing.name}」を更新しました`);
-      } else {
-        const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-        state.roster.push({
-          id,
-          name: s.name.trim(),
-          vpip: s.vpip,
-          shop: s.shop.trim(),
-          color: s.color,
-          style: s.style,
-          tags: [...s.tags],
-          memo: s.memo,
-          updatedAt: Date.now()
-        });
-        s.rosterId = id;
-        toast(`「${s.name.trim()}」を名簿に保存しました`);
-      }
-      persist();
-      populateFilterSelects();
-      render();
-    }
-
-    function openPickerForSeat(seatNum) {
-      pickerTargetSeat = seatNum;
-      document.getElementById('pickerTitle').textContent = `Seat ${seatNum} に名簿から呼出`;
-      document.getElementById('pickerSearch').value = '';
-      populateFilterSelects();
-      renderPicker();
-      document.getElementById('pickerOverlay').classList.add('open');
-    }
-
-    function closePicker() {
-      document.getElementById('pickerOverlay').classList.remove('open');
-      pickerTargetSeat = null;
-    }
-
-    function renderPicker() {
-      const wrap = document.getElementById('pickerList');
-      const q = document.getElementById('pickerSearch').value;
-      const sh = document.getElementById('pickerShop').value;
-      const items = filterRosterItems(q, sh, '');
-      if (!items.length) {
-        wrap.innerHTML = `<div class="empty-state">該当するプレイヤーがいません</div>`;
-        return;
-      }
-      wrap.innerHTML = items.map(p => {
-        const hex = colorHex(p.color);
-        return `
-          <div class="list-card" style="border-left-color:${hex}" onclick="selectFromPicker('${escapeHtml(p.id)}')">
-            <div class="list-card-top">
-              <div class="list-title">
-                <span>${escapeHtml(p.name || '名前なし')}</span>
-                ${p.shop ? `<span class="shop-badge">${escapeHtml(p.shop)}</span>` : ''}
-              </div>
-              ${p.style ? `<span class="list-style">${escapeHtml(p.style)}</span>` : ''}
-            </div>
-            ${p.tags && p.tags.length ? `<div class="tag-row">${p.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-            ${p.memo ? `<div class="list-memo">${escapeHtml(p.memo)}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function selectFromPicker(rosterId) {
-      if (!pickerTargetSeat) return;
-      const seatNum = pickerTargetSeat;
-      closePicker();
-      applyRosterToSeat(rosterId, seatNum);
-    }
-
-    function openEditor(seatNum) {
+    function openSeatModal(seatNum) {
       editingSeat = seatNum;
-      const s = state.seats[seatNum] || (state.seats[seatNum] = emptySeat());
-      document.getElementById('editorSeatLabel').textContent = `Seat ${seatNum}`;
-      const heroBtn = document.getElementById('heroToggleBtn');
-      const isHero = state.heroSeat === seatNum;
-      heroBtn.textContent = isHero ? '★ HERO' : '☆ HEROにする';
-      heroBtn.classList.toggle('btn-active', isHero);
+      const p = state.seats[seatNum] || {};
+      document.getElementById('seatModalTitle').textContent = `${seatNum}番席のメモ`;
+      document.getElementById('pName').value = p.name || '';
+      document.getElementById('pMemo').value = p.memo || '';
+      draftStyle = p.style || '';
+      draftLevel = p.level || 'std';
+      renderModalChips();
 
-      document.getElementById('playerName').value = s.name || '';
-      document.getElementById('playerVpip').value = s.vpip || '';
-      document.getElementById('playerShop').value = s.shop || '';
-      document.getElementById('playerMemo').value = s.memo || '';
-
-      renderShopChips(s.shop || '');
-      renderColorGrid(s.color || 'none');
-      renderStyleChips(s.style || '');
-      renderTagChips('preflopChips', TAGS.preflop, s.tags || []);
-      renderTagChips('postflopChips', TAGS.postflop, s.tags || []);
-      renderTagChips('tellChips', TAGS.tell, s.tags || []);
-
-      const moveSel = document.getElementById('moveTarget');
-      moveSel.innerHTML = '';
-      for (let i = 1; i <= state.seatCount; i++) {
-        if (i === seatNum) continue;
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `S${i}と入替`;
-        moveSel.appendChild(opt);
+      const rel = state.hands.filter(h => (h.villainSeats || []).includes(seatNum));
+      const relBox = document.getElementById('playerRelatedHands');
+      if (rel.length) {
+        relBox.innerHTML = `<div class="muted" style="margin-bottom:4px;">この相手の関連ハンド (${rel.length}件)</div>` +
+          rel.map(h => `<div class="hand-card" style="padding:7px; font-size:12px;"><b>${h.heroPos}</b> ${formatCards(h.heroCards)} / ${h.effStack} — ${h.date}</div>`).join('');
+      } else {
+        relBox.innerHTML = '';
       }
-
-      document.getElementById('editorOverlay').classList.add('open');
+      document.getElementById('seatModal').classList.add('open');
     }
 
-    function closeEditor() {
-      document.getElementById('editorOverlay').classList.remove('open');
-      editingSeat = null;
-      render();
-    }
+    function closeSeatModal() { document.getElementById('seatModal').classList.remove('open'); }
 
-    function renderShopChips(activeShop) {
-      const shops = getAllShops();
-      document.getElementById('shopChips').innerHTML = shops.map(sh =>
-        `<button type="button" class="chip shop-chip ${sh === activeShop ? 'active' : ''}" onclick="setShop('${escapeHtml(sh)}')">${escapeHtml(sh)}</button>`
+    function renderModalChips() {
+      document.getElementById('styleChips').innerHTML = STYLES.map(s =>
+        `<button type="button" class="chip ${draftStyle===s?'active':''}" onclick="draftStyle='${s}';renderModalChips();">${s}</button>`
+      ).join('');
+      document.getElementById('levelChips').innerHTML = LEVELS.map(l =>
+        `<button type="button" class="chip ${draftLevel===l.id?'active':''}" style="${draftLevel===l.id?'':'border-color:'+l.color}" onclick="draftLevel='${l.id}';renderModalChips();"><span class="seat-dot" style="background:${l.color}"></span>${l.label}</button>`
       ).join('');
     }
 
-    function setShop(sh) {
-      if (!editingSeat) return;
-      const s = state.seats[editingSeat];
-      s.shop = s.shop === sh ? '' : sh;
-      document.getElementById('playerShop').value = s.shop;
-      persist();
-      renderShopChips(s.shop);
-      render();
-    }
-
-    function renderColorGrid(activeId) {
-      document.getElementById('colorGrid').innerHTML = COLORS.map(c =>
-        `<button type="button" class="color-btn ${c.id === activeId ? 'active' : ''}" style="${c.id === activeId ? `border-color:${c.hex};background:rgba(255,255,255,0.08);` : ''}" onclick="setColor('${c.id}')"><span class="swatch" style="background:${c.hex}"></span><span>${c.label}</span></button>`
-      ).join('');
-    }
-
-    function renderStyleChips(activeStyle) {
-      document.getElementById('styleChips').innerHTML = STYLES.map(st =>
-        `<button type="button" class="chip ${st === activeStyle ? 'active' : ''}" onclick="setStyle('${st}')">${st}</button>`
-      ).join('');
-    }
-
-    function renderTagChips(containerId, list, activeTags) {
-      document.getElementById(containerId).innerHTML = list.map(t =>
-        `<button type="button" class="chip ${activeTags.includes(t) ? 'active' : ''}" onclick="toggleTag('${t}')">${t}</button>`
-      ).join('');
-    }
-
-    function saveField() {
-      if (!editingSeat) return;
-      const s = state.seats[editingSeat];
-      s.name = document.getElementById('playerName').value;
-      s.vpip = document.getElementById('playerVpip').value;
-      s.shop = document.getElementById('playerShop').value;
-      s.memo = document.getElementById('playerMemo').value;
-      persist();
-      renderShopChips(s.shop);
-      render();
-    }
-
-    function setColor(id) {
-      if (!editingSeat) return;
-      state.seats[editingSeat].color = id;
-      persist();
-      renderColorGrid(id);
-      render();
-    }
-
-    function setStyle(st) {
-      if (!editingSeat) return;
-      const s = state.seats[editingSeat];
-      s.style = s.style === st ? '' : st;
-      persist();
-      renderStyleChips(s.style);
-      render();
-    }
-
-    function toggleTag(t) {
-      if (!editingSeat) return;
-      const s = state.seats[editingSeat];
-      const idx = s.tags.indexOf(t);
-      if (idx >= 0) s.tags.splice(idx, 1);
-      else s.tags.push(t);
-      persist();
-      renderTagChips('preflopChips', TAGS.preflop, s.tags);
-      renderTagChips('postflopChips', TAGS.postflop, s.tags);
-      renderTagChips('tellChips', TAGS.tell, s.tags);
-      render();
-    }
-
-    function toggleHero() {
-      if (!editingSeat) return;
+    function setHeroSeat() {
       state.heroSeat = editingSeat;
       persist();
-      openEditor(editingSeat);
-      render();
-      toast(`Seat ${editingSeat} をHEROに設定`);
+      renderTable();
+      closeSeatModal();
+      toast(`${editingSeat}番席を自分の席に設定`);
     }
 
-    function swapSeat() {
-      if (!editingSeat) return;
-      const target = parseInt(document.getElementById('moveTarget').value, 10);
-      if (!target) return;
-      const tmp = state.seats[editingSeat];
-      state.seats[editingSeat] = state.seats[target] || emptySeat();
-      state.seats[target] = tmp || emptySeat();
-      if (state.heroSeat === editingSeat) state.heroSeat = target;
-      else if (state.heroSeat === target) state.heroSeat = editingSeat;
+    function startHandWithSeat() {
+      if (!handDraft.villains.includes(editingSeat)) handDraft.villains.push(editingSeat);
+      closeSeatModal();
+      switchTab('hand');
+    }
+
+    function saveSeatPlayer() {
+      state.seats[editingSeat] = {
+        id: (state.seats[editingSeat] && state.seats[editingSeat].id) || ('p_' + editingSeat + '_' + Date.now()),
+        name: document.getElementById('pName').value.trim(),
+        style: draftStyle,
+        level: draftLevel,
+        memo: document.getElementById('pMemo').value.trim()
+      };
       persist();
-      toast(`Seat ${editingSeat} ⇄ Seat ${target} 入替完了`);
-      closeEditor();
+      renderTable();
+      closeSeatModal();
+      toast('メモを保存しました');
     }
 
-    function deleteCurrentSeat() {
-      if (!editingSeat) return;
-      if (!confirm(`Seat ${editingSeat} のメモを削除しますか？（名簿には残ります）`)) return;
-      state.seats[editingSeat] = emptySeat();
+    function clearSeatPlayer() {
+      delete state.seats[editingSeat];
       persist();
-      toast(`Seat ${editingSeat} を削除`);
-      closeEditor();
+      renderTable();
+      closeSeatModal();
     }
 
-    function clearAll() {
-      if (!confirm('全シートのメモをすべて削除しますか？（名簿は消えません）')) return;
-      for (let i = 1; i <= 9; i++) state.seats[i] = emptySeat();
+    function saveTablePreset() {
+      const name = prompt('保存するテーブル名（例: ルーツ大阪 12/29 トナメ）', `${state.venue} ${state.date}`);
+      if (!name) return;
+      state.presets.unshift({ id: 'pr_' + Date.now(), name, venue: state.venue, heroSeat: state.heroSeat, seats: JSON.parse(JSON.stringify(state.seats)) });
       persist();
-      render();
-      toast('テーブルのメモをクリアしました');
+      toast('テーブルを保存しました');
     }
 
-    async function copyAllMemos() {
-      const lines = [`【ポーカーメモ ${state.seatCount}-max】`];
-      for (let i = 1; i <= state.seatCount; i++) {
-        const s = state.seats[i] || emptySeat();
-        if (!s.name && !s.style && !s.vpip && !s.shop && !s.tags.length && !s.memo && state.heroSeat !== i) continue;
-        const head = `S${i}${state.heroSeat === i ? '(HERO)' : ''}: ${s.name || '未入力'}`;
-        const meta = [s.shop, s.style, s.vpip ? `VPIP:${s.vpip}` : ''].filter(Boolean).join(' / ');
-        const tagLine = s.tags.length ? `[${s.tags.join(', ')}]` : '';
-        lines.push([head, meta, tagLine, s.memo].filter(Boolean).join(' | '));
+    function openPresetModal() {
+      const box = document.getElementById('presetList');
+      if (!state.presets.length) {
+        box.innerHTML = '<div class="muted">保存されたテーブルはまだありません</div>';
+      } else {
+        box.innerHTML = state.presets.map((pr, idx) => `
+          <div class="hand-card row" style="justify-content:space-between;">
+            <div><div style="font-weight:700;font-size:13px;">${pr.name}</div><div class="muted">${pr.venue}</div></div>
+            <div class="row">
+              <button class="sm primary" onclick="loadPreset(${idx})">読込</button>
+              <button class="sm danger" onclick="deletePreset(${idx})">削除</button>
+            </div>
+          </div>`).join('');
       }
+      document.getElementById('presetModal').classList.add('open');
+    }
+    function closePresetModal() { document.getElementById('presetModal').classList.remove('open'); }
+    function loadPreset(idx) {
+      const pr = state.presets[idx];
+      state.venue = pr.venue; state.heroSeat = pr.heroSeat; state.seats = JSON.parse(JSON.stringify(pr.seats));
+      document.getElementById('venueSearch').value = state.venue;
+      document.getElementById('headerVenue').textContent = state.venue;
+      persist(); renderTable(); closePresetModal(); toast('テーブルを読み込みました');
+    }
+    function deletePreset(idx) { state.presets.splice(idx, 1); persist(); openPresetModal(); }
+
+    /* ---- HAND RECORDER ---- */
+    function renderHandRecorder() {
+      renderVillainChips();
+      renderCardPicker();
+      renderActors();
+      renderActionButtons();
+      renderTimeline();
+    }
+
+    function setEffStack(val) {
+      document.getElementById('effStack').value = val;
+      document.querySelectorAll('#stackQuickRow .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent === val);
+      });
+    }
+
+    function seatShortLabel(num) {
+      const p = state.seats[num] || {};
+      const st = p.style ? ` ${p.style}` : '';
+      return `${num}番席${p.name ? ':' + p.name : st}`;
+    }
+
+    function renderVillainChips() {
+      const box = document.getElementById('villainChips');
+      let html = '';
+      for (let i = 1; i <= 9; i++) {
+        if (i === state.heroSeat) continue;
+        const active = handDraft.villains.includes(i);
+        html += `<button type="button" class="chip ${active?'villain-active':''}" onclick="toggleVillain(${i})">${seatShortLabel(i)}</button>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function toggleVillain(num) {
+      const idx = handDraft.villains.indexOf(num);
+      if (idx >= 0) handDraft.villains.splice(idx, 1);
+      else handDraft.villains.push(num);
+      renderVillainChips();
+      renderActors();
+    }
+
+    function formatSingleCard(code) {
+      if (!code) return '';
+      return code[0] + SUITS[code[1]];
+    }
+    function formatCards(arr) {
+      return (arr || []).filter(Boolean).map(formatSingleCard).join(' ');
+    }
+
+    function renderCardPicker() {
+      const slotsEl = document.getElementById('cardSlots');
+      const groups = [
+        { label: 'Hero', keys: ['h0','h1'] },
+        { label: 'Flop', keys: ['f0','f1','f2'] },
+        { label: 'Turn', keys: ['t0'] },
+        { label: 'River', keys: ['r0'] }
+      ];
+      slotsEl.innerHTML = groups.map(g => `
+        <div class="slot-group">
+          <span class="slot-label">${g.label}</span>
+          ${g.keys.map(k => {
+            const c = handDraft.cards[k];
+            const isRed = c && (c[1] === 'h' || c[1] === 'd');
+            return `<div class="card-slot ${handDraft.activeSlot===k?'active':''} ${c?'filled':''} ${isRed?'red':''}" onclick="handDraft.activeSlot='${k}';renderCardPicker();">${c ? `<span>${c[0]}</span><span>${SUITS[c[1]]}</span>` : ''}</div>`;
+          }).join('')}
+        </div>`).join('');
+
+      document.querySelectorAll('#suitButtons button').forEach((btn, i) => {
+        const s = ['s','h','d','c'][i];
+        btn.classList.toggle('active', handDraft.activeSuit === s);
+      });
+
+      const used = new Set(Object.values(handDraft.cards).filter(Boolean));
+      document.getElementById('rankButtons').innerHTML = RANKS.map(r => {
+        const code = r + handDraft.activeSuit;
+        const disabled = used.has(code);
+        return `<button type="button" class="picker-btn ${disabled?'disabled':''}" onclick="pickRank('${r}')">${r}</button>`;
+      }).join('');
+    }
+
+    function selectSuit(s) { handDraft.activeSuit = s; renderCardPicker(); }
+    function pickRank(r) {
+      handDraft.cards[handDraft.activeSlot] = r + handDraft.activeSuit;
+      const idx = SLOT_KEYS.indexOf(handDraft.activeSlot);
+      if (idx < SLOT_KEYS.length - 1) handDraft.activeSlot = SLOT_KEYS[idx + 1];
+      renderCardPicker();
+    }
+    function clearSelectedCard() {
+      handDraft.cards[handDraft.activeSlot] = '';
+      renderCardPicker();
+    }
+
+    function getActors() {
+      const heroPos = document.getElementById('heroPos').value;
+      const list = [{ label: `Hero (${heroPos})`, isHero: true }];
+      handDraft.villains.forEach(s => list.push({ label: seatShortLabel(s), isHero: false }));
+      return list;
+    }
+
+    function refreshActors() { renderActors(); }
+    function renderActors() {
+      const actors = getActors();
+      if (handDraft.actorIdx >= actors.length) handDraft.actorIdx = 0;
+      document.getElementById('actorChips').innerHTML = actors.map((a, idx) =>
+        `<button type="button" class="chip ${handDraft.actorIdx===idx?'active':''}" onclick="handDraft.actorIdx=${idx};renderActors();">${a.label}</button>`
+      ).join('');
+    }
+
+    function setStreet(st) {
+      handDraft.street = st;
+      document.querySelectorAll('#streetTabs button').forEach(b => b.classList.toggle('active', b.textContent === st));
+      renderActionButtons();
+    }
+
+    function renderActionButtons() {
+      const list = handDraft.street === 'Preflop' ? PREFLOP_ACTIONS : POSTFLOP_ACTIONS;
+      document.getElementById('actionButtons').innerHTML = list.map(act =>
+        `<button type="button" class="chip" onclick="addAction('${act}')">${act}</button>`
+      ).join('');
+    }
+
+    function addAction(act) {
+      const actors = getActors();
+      const actor = actors[handDraft.actorIdx] || actors[0];
+      handDraft.actions.push({ street: handDraft.street, actor: actor.label, isHero: actor.isHero, act });
+      handDraft.actorIdx = (handDraft.actorIdx + 1) % actors.length;
+      renderActors();
+      renderTimeline();
+    }
+
+    function removeAction(idx) { handDraft.actions.splice(idx, 1); renderTimeline(); }
+    function clearActions() { handDraft.actions = []; renderTimeline(); }
+
+    function renderTimeline() {
+      const el = document.getElementById('actionTimeline');
+      if (!handDraft.actions.length) {
+        el.innerHTML = '<div class="muted">上のボタンをタップすると縦に記録されます</div>';
+        return;
+      }
+      el.innerHTML = handDraft.actions.map((item, idx) => `
+        <div class="tl-item">
+          <div><span class="tl-street">${item.street}</span><span class="tl-actor ${item.isHero?'hero':''}">${item.actor}</span>：${item.act}</div>
+          <button type="button" class="sm danger" style="padding:2px 7px;" onclick="removeAction(${idx})">×</button>
+        </div>`).join('');
+    }
+
+    function resetHandForm() {
+      handDraft = {
+        cards: { h0:'', h1:'', f0:'', f1:'', f2:'', t0:'', r0:'' },
+        activeSlot: 'h0', activeSuit: 's', villains: [], street: 'Preflop', actorIdx: 0, actions: []
+      };
+      document.getElementById('handNote').value = '';
+      renderHandRecorder();
+    }
+
+    function saveHand() {
+      const h = {
+        id: 'h_' + Date.now(),
+        date: state.date,
+        venue: state.venue,
+        heroPos: document.getElementById('heroPos').value,
+        effStack: document.getElementById('effStack').value.trim() || '20bb',
+        heroCards: [handDraft.cards.h0, handDraft.cards.h1].filter(Boolean),
+        board: {
+          flop: [handDraft.cards.f0, handDraft.cards.f1, handDraft.cards.f2].filter(Boolean),
+          turn: handDraft.cards.t0,
+          river: handDraft.cards.r0
+        },
+        villainSeats: [...handDraft.villains],
+        villainSnapshots: handDraft.villains.map(s => {
+          const p = state.seats[s] || {};
+          const lv = getLevelObj(p.level);
+          return `${s}番席(${p.name || '無名'} / ${p.style || '不明'} / ${lv.label})`;
+        }),
+        actions: [...handDraft.actions],
+        note: document.getElementById('handNote').value.trim()
+      };
+      state.hands.unshift(h);
+      persist();
+      resetHandForm();
+      toast('ハンドを保存しました');
+      switchTab('list');
+    }
+
+    function renderHandList() {
+      document.getElementById('handCount').textContent = state.hands.length;
+      const box = document.getElementById('handList');
+      if (!state.hands.length) {
+        box.innerHTML = '<div class="panel muted">まだ保存されたハンドはありません</div>';
+        return;
+      }
+      box.innerHTML = state.hands.map((h, idx) => {
+        const boardParts = [];
+        if (h.board.flop.length) boardParts.push(`F:${formatCards(h.board.flop)}`);
+        if (h.board.turn) boardParts.push(`T:${formatSingleCard(h.board.turn)}`);
+        if (h.board.river) boardParts.push(`R:${formatSingleCard(h.board.river)}`);
+        const acts = h.actions.map(a => `[${a.street}] ${a.actor}: ${a.act}`).join('<br>');
+        return `
+          <div class="hand-card">
+            <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+              <div><b>${h.heroPos}</b> ${formatCards(h.heroCards)} <span class="badge">${h.effStack}</span></div>
+              <button class="sm danger" onclick="deleteHand(${idx})">削除</button>
+            </div>
+            <div class="muted">${h.venue} / ${h.date} ${boardParts.length ? '｜ ' + boardParts.join(' ') : ''}</div>
+            ${h.villainSnapshots.length ? `<div style="font-size:12px;margin-top:4px;color:#93c5fd;">相手: ${h.villainSnapshots.join(', ')}</div>` : ''}
+            ${acts ? `<div style="font-size:12px;margin-top:6px;line-height:1.5;">${acts}</div>` : ''}
+            ${h.note ? `<div style="font-size:12px;margin-top:6px;color:#fcd34d;">メモ: ${h.note}</div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function deleteHand(idx) { state.hands.splice(idx, 1); persist(); renderHandList(); }
+
+    function copyAllHandsForAI() {
+      const todayHands = state.hands.filter(h => h.date === state.date);
+      const target = todayHands.length ? todayHands : state.hands;
+      if (!target.length) { toast('コピーするハンドがありません'); return; }
+
+      const lines = ['以下のライブポーカーのハンドを、リーク診断・改善点重視で辛口レビューしてください。', ''];
+      target.forEach((h, i) => {
+        lines.push(`【${i+1}】${h.venue} / ${h.date}`);
+        lines.push(`Hero: ${h.heroPos} (${formatCards(h.heroCards) || '未入力'}) / 有効${h.effStack}`);
+        if (h.villainSnapshots.length) lines.push(`相手: ${h.villainSnapshots.join(' / ')}`);
+        const b = [];
+        if (h.board.flop.length) b.push(`Flop ${formatCards(h.board.flop)}`);
+        if (h.board.turn) b.push(`Turn ${formatSingleCard(h.board.turn)}`);
+        if (h.board.river) b.push(`River ${formatSingleCard(h.board.river)}`);
+        if (b.length) lines.push(`ボード: ${b.join(' | ')}`);
+        if (h.actions.length) {
+          lines.push('アクション:');
+          h.actions.forEach(a => lines.push(`- [${a.street}] ${a.actor}: ${a.act}`));
+        }
+        if (h.note) lines.push(`メモ: ${h.note}`);
+        lines.push('');
+      });
+
       const text = lines.join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-        toast('全メモをコピーしました');
-      } catch (e) {
-        prompt('以下をコピーしてください', text);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('AI用に一括コピーしました！')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
       }
     }
 
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('AI用に一括コピーしました！');
+    }
+
+    
+    function exportBackupJSON() {
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `poker_memo_${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `pokernote_backup_${state.date || new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       URL.revokeObjectURL(url);
-      toast('JSONを出力しました（名簿含む）');
+      toast('バックアップを保存しました');
     }
 
-    function importJSON(ev) {
-      const file = ev.target.files[0];
+    function triggerImportBackup() {
+      const input = document.getElementById('backupFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed || !parsed.seats) throw new Error('invalid');
-          if (!Array.isArray(parsed.roster)) parsed.roster = [];
-          state = parsed;
+          const imported = JSON.parse(reader.result);
+          if (!imported || typeof imported !== 'object') throw new Error('invalid');
+          if (!confirm('現在のデータをバックアップの内容で上書き復元しますか？')) return;
+          state = {
+            venue: imported.venue || state.venue || 'ルーツ大阪',
+            date: imported.date || state.date || new Date().toISOString().slice(0,10),
+            heroSeat: imported.heroSeat || 1,
+            seats: imported.seats && typeof imported.seats === 'object' ? imported.seats : {},
+            hands: Array.isArray(imported.hands) ? imported.hands : [],
+            presets: Array.isArray(imported.presets) ? imported.presets : []
+          };
           persist();
-          populateFilterSelects();
-          render();
-          toast('JSONを読み込みました');
-        } catch (e) {
-          alert('JSONファイルの形式が正しくありません。');
+          document.getElementById('venueSearch').value = state.venue;
+          document.getElementById('headerVenue').textContent = state.venue;
+          document.getElementById('sessionDate').value = state.date;
+          renderTable();
+          renderHandList();
+          toast('バックアップを復元しました！');
+        } catch (err) {
+          alert('JSONファイルを読み込めませんでした。正しいバックアップファイルか確認してください。');
         }
-        ev.target.value = '';
       };
       reader.readAsText(file);
     }
 
-    populateFilterSelects();
-    render();
-  </script>
-
-  <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
-      });
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+    loadState();
+    renderTable();
   </script>
 </body>
 </html>
